@@ -43,12 +43,15 @@ STATUS_BY_COMMAND = (
     (r"openstride analyse", "The analyst is working on it…"),
     (r"openstride (status|activities)", "Looking at your training…"),
     (r"openstride (paces|dates)", "Working out the numbers…"),
+    (r"openstride food", "Looking at your food list…"),
+    (r"openstride nutrition (day|targets)", "Adding up the day…"),
+    (r"openstride nutrition", "Logging what you had…"),
 )
 STATUS_BY_PATH = (
     ("plan/", "Reading the plan…"), ("proposals/", "Reading a proposal…"), ("activities/", "Reading your runs…"),
     ("wellness/", "Reading your wellness data…"), ("athlete/memory.md", "Reading my notes about you…"),
     ("athlete/", "Reading your profile…"), ("journal/", "Reading the journal…"), ("notes/", "Reading a review…"), ("checkins/", "Reading how you have been…"),
-    ("reports/", "Reading a report…"), ("GUIDE.md", "Checking the guide…"),
+    ("nutrition/", "Reading what you ate…"), ("reports/", "Reading a report…"), ("GUIDE.md", "Checking the guide…"),
 )
 WRITE_STATUS = (
     ("athlete/memory.md", "Updating my notes about you…"), ("journal/", "Writing the journal…"),

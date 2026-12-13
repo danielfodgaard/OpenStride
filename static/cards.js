@@ -209,6 +209,65 @@ const WELLNESS = {
   soreness: ["Soreness", ""], tiredness: ["Tiredness", ""], stress: ["Stress", ""], mood: ["Mood", ""], motivation: ["Motivation", ""],
 };
 
+const MEAL = { breakfast: "Breakfast", lunch: "Lunch", dinner: "Dinner", snack: "Snacks" };
+const grams = (value) => String(Math.round(value));
+const signed = (value) => `${value > 0 ? "+" : value < 0 ? "−" : ""}${Math.abs(value)}`;
+
+// What was eaten, as the server added it up: the meals, the totals against the targets, what was burned.
+function nutrition(data) {
+  if (!data) return [el("p", "Nothing logged. Tell your coach what you ate, or send a photo of a label or a plate.", "muted")];
+  if (data.error) return [el("p", `The food log for this day can't be read. Ask your coach to fix it. (${data.error})`, "muted")];
+  const parts = [];
+  const of = (key, value) => (data.against ? `/ ${data.against[key].target}${key === "kcal" ? " kcal" : " g"}` : key === "kcal" ? "kcal" : "g");
+  const eaten = strip(
+    stat("Calories", String(data.totals.kcal), of("kcal")),
+    stat("Carbs", grams(data.totals.carbs_g), of("carbs_g")),
+    stat("Protein", grams(data.totals.protein_g), of("protein_g")),
+    stat("Fat", grams(data.totals.fat_g), of("fat_g")),
+    data.totals.kcal ? stat("Estimated", String(Math.round(data.estimated_share * 100)), "% of calories") : null,
+  );
+  eaten.classList.add("wide");
+  parts.push(eaten);
+
+  for (const meal of data.meals) {
+    const rows = meal.entries.map((entry) => {
+      const name = el("span", entry.label);
+      if (entry.estimate) name.append(" ", chip("Estimate", "warning"));
+      return [name, entry.amount, entry.kcal, grams(entry.carbs_g), grams(entry.protein_g), grams(entry.fat_g)];
+    });
+    const fold = el("details");
+    fold.open = true;
+    fold.append(el("summary", `${MEAL[meal.meal] || meal.meal} · ${meal.kcal} kcal`), table(["", "Amount", "kcal", "Carbs", "Protein", "Fat"], rows, [2, 3, 4, 5]));
+    parts.push(fold);
+  }
+
+  const burned = data.burned;
+  const energy = strip(
+    burned.training_kcal ? stat("Training", String(burned.training_kcal), "kcal") : null,
+    burned.resting_kcal ? stat("Resting", String(burned.resting_kcal), "kcal") : null,
+    burned.total_kcal ? stat("Burned", String(burned.total_kcal), "kcal") : null,
+    data.balance_kcal !== null ? stat("Balance", signed(data.balance_kcal), "kcal") : null,
+    data.water_l ? stat("Water", String(data.water_l), "l") : null,
+    data.alcohol.kcal ? stat("Alcohol", String(data.alcohol.kcal), "kcal") : null,
+  );
+  if (energy.childElementCount) {
+    energy.classList.add("wide");
+    parts.push(energy);
+  }
+  const lines = [];
+  if (burned.resting_kcal === null) lines.push("No balance: give your coach the day's resting calories from the watch to get one.");
+  else if (burned.overlap_kcal) lines.push(`Burned leaves out ${burned.overlap_kcal} kcal of resting burn that the training figure already holds.`);
+  if (data.alcohol.drinks.length) lines.push(`Alcohol: ${data.alcohol.drinks.join(", ")}.`);
+  if (data.supplements.length) lines.push(`Supplements: ${data.supplements.map((s) => [s.name, s.dose].filter(Boolean).join(" ")).join(", ")}.`);
+  lines.push(...data.notes, ...data.problems);
+  if (lines.length) {
+    const notes = el("div", null, "plain-notes");
+    for (const line of lines) notes.append(el("p", line));
+    parts.push(notes);
+  }
+  return parts;
+}
+
 // One day in one place: the coach's morning status, what the athlete reported, what was planned and done.
 function day(data, ctx) {
   const box = el("div", null, "card-body day");
@@ -251,6 +310,8 @@ function day(data, ctx) {
   }
   if (!list.childElementCount) list.append(el("p", "Rest day: nothing planned, nothing recorded.", "muted"));
   box.append(list);
+
+  box.append(el("h4", "Nutrition"), ...nutrition(data.nutrition));
 
   const nav = el("div", null, "actions day-nav");
   const go = (label, date) => {

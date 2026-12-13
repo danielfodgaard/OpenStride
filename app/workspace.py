@@ -24,7 +24,7 @@ RECORDED = ("activities", "wellness", "athlete/profile.yaml")
 SERVER_ONLY = (".git", ".claude", ".gitignore", "GUIDE.md", "proposals", "reports")
 PROTECTED = GATED + RECORDED + SERVER_ONLY
 TRACKED_PROTECTED = tuple(p for p in PROTECTED if p != ".git")
-AUTHORED_DIRS = ("athlete", "notes", "checkins", "journal", "journal/weeks", "scratch")
+AUTHORED_DIRS = ("athlete", "notes", "checkins", "journal", "journal/weeks", "nutrition", "nutrition/log", "scratch")
 # Empty placeholders the OS sandbox mounts over names it guards. They are not the athlete's data.
 SANDBOX_LITTER = (
     ".env", ".env.development", ".env.development.local", ".env.local", ".env.production", ".env.production.local", ".env.test",
@@ -53,6 +53,8 @@ DEFAULT_SETTINGS = {
         "block_review": False,
     },
     "budget": {"monthly_usd": 0},  # 0 means no cap
+    # True when the resting calories the athlete gives are the whole day's: the time spent training is then not counted twice.
+    "nutrition": {"resting_covers_training": True},
 }
 
 MEMORY_TEMPLATE = """# Profile

@@ -5,7 +5,7 @@ so a week card always shows the plan as it stands.
 import json
 from datetime import date, datetime, timedelta
 
-from app import clock, matching, mirror, plan, providers, workspace
+from app import clock, matching, mirror, nutrition, plan, providers, workspace
 from app.hub import hub
 from app.models import PlanDoc
 
@@ -182,8 +182,16 @@ def local_day(iso: str) -> str:
     return datetime.fromisoformat(iso).astimezone().date().isoformat()
 
 
+def nutrition_view(day: date) -> dict | None:
+    """The day's food added up, None when nothing was logged. A file that can't be read is said, not hidden."""
+    try:
+        return nutrition.day_view(day) if nutrition.logged(day) else None
+    except nutrition.NutritionError as error:
+        return {"error": str(error)}
+
+
 def day_card(**args) -> dict:
-    """One day in one place: what the coach said that morning, what the athlete reported, what was planned and done."""
+    """One day in one place: what the coach said that morning, what the athlete reported, what was planned, done and eaten."""
     today = clock.today()
     which = str(args.get("date") or "today")
     try:
@@ -208,6 +216,7 @@ def day_card(**args) -> dict:
         "wellness_comments": wellness.get("comments") or "",
         "coach": [{"at": e["at"], "origin": e["origin"], "text": e["text"]} for e in said if e.get("role") == "coach" and e.get("origin") in COACH_STATUS],
         "checkins": note_file("checkins", f"{iso}.md"),
+        "nutrition": nutrition_view(day),
         "link": provider_link("wellness", iso),
     }
 
