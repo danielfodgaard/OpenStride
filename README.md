@@ -44,6 +44,8 @@ The full reasoning is in [docs/design/agent-first.md](docs/design/agent-first.md
 
 **Each day has one overview.** The Today tile opens it: the coach's morning status, what you told the coach on waking and after a workout, the numbers your provider measured (sleep, resting heart rate, HRV, form), and what was planned and done. Step back a day at a time to look at earlier ones.
 
+**You log food by telling the coach.** "100 grams of the normal oats, a banana and two eggs for breakfast", a photo of a label for a food it has not seen, a photo of a plate when eating out, "same breakfast as yesterday". The coach keeps a short list of the foods you actually eat under the names you use for them, and code adds up the numbers: each meal, the day against targets you agreed with the coach, how much of the total is an estimate, and intake against calories burned (training from the watch, resting calories given by you). Water, alcohol and supplements sit in the same log. The day overview shows it, and the coach reads it when it reviews your training.
+
 **The app draws no charts of its own.** Your provider already has them, and better: the activity and day cards show the numbers and link to the provider's page for the pictures.
 
 **You can start the conversation over.** Clear gives the coach one turn to save what matters to its notes and the journal, then empties the page and starts a new session. Nothing in your data is removed, and the earlier conversation stays in the stream file.
@@ -80,7 +82,7 @@ To use it, ask something that needs it: "has my pace at easy heart rate changed 
         │
   the coach             Claude Agent SDK harness: a shell and file tools in the workspace, skills, the openstride CLI
         │      └──── the analyst: a second agent in its own folder, workspace read-only, computes and reports
-  data/workspace/       plan/  proposals/  activities/  wellness/  athlete/  notes/  journal/  reports/   (a git repository)
+  data/workspace/       plan/  proposals/  activities/  wellness/  athlete/  notes/  journal/  nutrition/  reports/   (a git repository)
         ▲
   provider              intervals.icu today; a contract any analyzer can implement  ←→  Garmin, Coros, Polar, Suunto, Wahoo
 ```
@@ -91,7 +93,7 @@ To use it, ask something that needs it: "has my pace at easy heart rate changed 
 |---|---|---|
 | Recorded | `activities/`, `wellness/`, `athlete/profile.yaml` | Only the provider sync |
 | Gated | `plan/` | Only your approval of a proposal |
-| Authored | notes, journal, reviews, settings, the coach's memory | The agent, freely; git keeps every version |
+| Authored | notes, journal, reviews, settings, the coach's memory, the food list, log and targets | The agent, freely; git keeps every version |
 
 **How the boundary holds.** Before each tool call a check refuses writes to protected paths, git commands that change history, anything that reaches the network or the server's secrets. On a machine that can (macOS; Linux with bubblewrap and socat; Docker with one line of configuration) the agents' shells also run in an OS sandbox: the protected folders are read-only, there is no network, the server's state is unreadable. After every turn, anything that still differs from the last server commit in a protected path is put back and the agent is told. The Approve button is the only caller of `plan apply`, and it is not reachable from an agent's shell. Without the OS sandbox the first and third layers still hold for files, but the shell itself is not confined; `openstride doctor` says which you have.
 
@@ -101,13 +103,13 @@ To use it, ask something that needs it: "has my pace at easy heart rate changed 
 
 ## How I know it works
 
-- **219 automated tests** (`uv run pytest`): the validator (each rule triggered by a mutated plan), the gate (every way to apply without approval), the write boundary and the tool-call check, both providers against the contract (intervals.icu through a fake HTTP transport), the mirror and calendar, the cards, the turn loop driven by a scripted agent, the agent API, the CLI, the triggers, the migration and the server.
+- **236 automated tests** (`uv run pytest`): the validator (each rule triggered by a mutated plan), the gate (every way to apply without approval), the write boundary and the tool-call check, both providers against the contract (intervals.icu through a fake HTTP transport), the mirror and calendar, the cards, the turn loop driven by a scripted agent, the agent API, the CLI, the triggers, the nutrition arithmetic and commands, the migration and the server.
 - **Live runs of the real harness** against the demo workspace, with and without the OS sandbox: a question answered with a card, a plan change drafted as a proposal, a session logged at the provider, the guard rails probed (plan and record read-only, network closed, state unreadable), and an analyst run that computed with a script and filed its report. Those runs found seven bugs that are fixed and now covered by tests.
 - **An offline demo** with no API key: `OPENSTRIDE_DEMO=1 uv run openstride`.
 
 **Verified on a real server and account:** the Docker image builds and runs, intervals.icu accepts the key, and a test workout was created on the calendar, read as a structured workout, and removed. The OS sandbox was run inside a container with the real agent, in both its forms.
 
-**Not yet verified:** a full first sync against a long history, and the pace targets of a pushed workout on a real watch. `openstride doctor` checks your own setup in a few lines.
+**Not yet verified:** a full first sync against a long history, the pace targets of a pushed workout on a real watch, that the watch's calories arrive on each activity from intervals.icu, and whether the watch's resting calories cover the time spent training (`nutrition.resting_covers_training` in settings assumes they do). `openstride doctor` checks your own setup in a few lines.
 
 ---
 

@@ -22,6 +22,9 @@ Everything about the athlete is in this folder, which is a git repository. Read 
 | `notes/<key>/athlete.md` | What the athlete said about it: how it felt, RPE | you |
 | `notes/<key>/match.json` | `{"session_id": "s12"}` when the activity counts as a different session than the automatic match, `{"session_id": ""}` when it was not a planned session | you |
 | `checkins/YYYY-MM-DD.md` | What the athlete told you that day about how they are, in their words: on waking, after a workout, any other time. One line each, starting with the time and the occasion (`- 07:10 morning: slept badly, calf still tight`). The day card shows it | you |
+| `nutrition/foods.json` | The food list: each food the athlete eats, under the names they use for it, with calories, carbohydrate, protein and fat per 100 g, the weight of one piece where that makes sense, and where the numbers came from | you, with `openstride food` |
+| `nutrition/log/YYYY-MM-DD.json` | What was eaten and drunk that day, entry by entry, with water, alcohol, supplements and the day's resting calories | you, with `openstride nutrition` |
+| `nutrition/targets.json` | Daily calories and macros agreed with the athlete, each change with its date and reason | you, with `openstride nutrition targets`, once the athlete has agreed |
 | `journal/YYYY-MM-DD.md` | What you did and concluded that day | you |
 | `journal/weeks/YYYY-Www.md` | The weekly review | you |
 | `journal/legacy/` | Reviews, logbook and chat from before the workspace existed, if any | read-only history |
@@ -74,7 +77,7 @@ Facts, computed in code:
 
 Showing the athlete something (a card in the conversation):
 - `openstride show week [N|this|next|last]`, `show session <id>`, `show activity <key>`, `show activities`, `show plan` (the goal, the phases, the paces and every week as a fold, the current one open), `show report <id>`
-- `openstride show day [YYYY-MM-DD|today|yesterday]`: one day in one place: your morning message, what the athlete reported (`checkins/`), the provider's wellness line for that day (sleep, resting HR, HRV, fitness, fatigue, form), what was planned and what was done.
+- `openstride show day [YYYY-MM-DD|today|yesterday]`: one day in one place: your morning message, what the athlete reported (`checkins/`), the provider's wellness line for that day (sleep, resting HR, HRV, fitness, fatigue, form), what was planned and what was done, and what was eaten against the targets and against what was burned.
 - `openstride show table --from file.json` with `{"title", "columns": [...], "rows": [[...]], "note"}`
 - The app draws no charts. The provider has them, and the activity and day cards link to its page; say so when a picture is what they want.
 - `openstride ask "Which day suits you?" --options Tue Wed Thu`: a question answered with a tap.
@@ -88,6 +91,16 @@ The provider (the only way out of the workspace):
 - `openstride source upload scratch/uploads/<file>`: a recording the athlete attached that did not go up by itself.
 - `openstride source push [--force]`: send the plan's coming sessions to the provider's calendar again. Approval does this by itself.
 
+Nutrition (the nutrition skill says when to use which; every total is added up by these commands, never by you):
+- `openstride food list [words]`, `food add "<the name they use>" --kcal --carbs --protein --fat --source label|general [--piece GRAMS] [--name ALIAS] [--alcohol] [--note]`, `food set <food> …`, `food remove <food>`. Numbers are per 100 g.
+- `openstride nutrition meal breakfast "the normal oats=100g" banana=100g eggs=2pc [--time HH:MM] [--date]`: foods from the list, each with an amount in g, ml or pieces. Prints the meal's total and where the day stands.
+- `openstride nutrition estimate dinner "<what it was>" --kcal --carbs --protein --fat [--alcohol]`: something not in the list, with numbers for the whole portion, marked as an estimate.
+- `openstride nutrition water 0.5` (one more) or `water 1.5 --total` (the day's figure), `nutrition supplement iron --dose "20 mg"`.
+- `openstride nutrition copy breakfast --from yesterday`, `nutrition edit <entry> --amount 120g`, `nutrition remove <entry>`. Entry ids are in `nutrition day`.
+- `openstride nutrition resting 1850 [--date]`: the day's resting calories, read off the watch by the athlete.
+- `openstride nutrition targets` shows them; `--kcal --carbs --protein --fat --reason "…" [--date]` sets new ones from that day.
+- `openstride nutrition day [YYYY-MM-DD|today|yesterday]`: the day added up: meals, totals against the targets, the estimated share, calories burned (training from the watch, resting from the athlete) and the balance. There is a balance only on a day with a resting figure.
+
 The analyst and housekeeping:
 - `openstride analyse "<question>" [--context "…"] [--web]`: hands a question to the analyst, who computes over the data in a sandbox and returns a summary and a report. It can take minutes: run it with a long timeout (up to 10 minutes); if it is still running, end your turn and you are briefed when it is done. Use it for trends across many runs, anything from the recordings of more than a few activities, a plan from scratch, a block review, research that needs the web.
 - `openstride reports`, `openstride usage`
@@ -98,7 +111,7 @@ There is no network in the shell, and git is read-only for you: the server commi
 
 ## Reading the record
 
-- An activity's `sport` is one of run, ride, swim, strength, walk, hike, row, ski, other. `avg_pace` is min/km. `load` and `intensity` are the provider's. `rpe` is 1 to 10 where the athlete gave one.
+- An activity's `sport` is one of run, ride, swim, strength, walk, hike, row, ski, other. `avg_pace` is min/km. `calories` is what the watch recorded for it, when the provider has it. `load` and `intensity` are the provider's. `rpe` is 1 to 10 where the athlete gave one.
 - Which planned session an activity counts as is computed: your `match.json` first, then the provider's own pairing, then same day and same kind. `openstride status` and `openstride activities` show the result.
 - A recording's columns are `time_s`, `distance_m`, `hr`, `speed_mps`, `cadence`, `altitude_m`, `lat`, `lon`, plus whatever else the provider has, one value per sample.
 
@@ -106,4 +119,4 @@ There is no network in the shell, and git is read-only for you: the server commi
 
 ## Check-ins the athlete can turn on or off
 
-In `settings.yaml` under `triggers`: `new_activity` (a review when a run arrives), `week_end`, `plan_end`, `calendar_drift`, `morning_brief` with `morning_brief_time`, `wellness_signal`, `block_review`. `quiet_hours` holds everything but a new activity until morning. `budget.monthly_usd` pauses the check-ins when the month's spend reaches it (0 is no cap). `sync_minutes` is how often the provider is polled.
+In `settings.yaml` under `triggers`: `new_activity` (a review when a run arrives), `week_end`, `plan_end`, `calendar_drift`, `morning_brief` with `morning_brief_time`, `wellness_signal`, `block_review`. `quiet_hours` holds everything but a new activity until morning. `budget.monthly_usd` pauses the check-ins when the month's spend reaches it (0 is no cap). `sync_minutes` is how often the provider is polled. `nutrition.resting_covers_training` is true when the resting calories the athlete gives are the whole day's, so the time spent training is not counted twice in the balance.

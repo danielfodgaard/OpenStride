@@ -191,6 +191,68 @@ def cmd_plan(a) -> None:
         out("Applied.")
 
 
+# --- nutrition ---------------------------------------------------------------------------------
+def cmd_food(a) -> None:
+    from app import nutrition
+
+    try:
+        if a.action == "add":
+            if None in (a.kcal, a.carbs, a.protein, a.fat) or not a.source:
+                fail("A new food needs --kcal, --carbs, --protein and --fat per 100 g, and --source label or general.")
+            out(nutrition.add_food([a.food, *(a.name or [])], a.kcal, a.carbs, a.protein, a.fat, a.source, a.piece, a.alcohol, a.note or "").model_dump(exclude_none=True))
+        elif a.action == "set":
+            out(nutrition.set_food(
+                a.food, a.name, a.drop_name, kcal=a.kcal, carbs_g=a.carbs, protein_g=a.protein, fat_g=a.fat, piece_g=a.piece,
+                alcohol=a.alcohol or None, source=a.source, note=a.note,
+            ).model_dump(exclude_none=True))
+        elif a.action == "remove":
+            out({"removed": nutrition.remove_food(a.food).id})
+        else:
+            words = nutrition.norm(a.food or "")
+            out([f.model_dump(exclude_none=True) for f in nutrition.foods() if not words or any(words in nutrition.norm(n) for n in (f.id, *f.names))])
+    except nutrition.NutritionError as error:
+        fail(str(error))
+
+
+def cmd_nutrition(a) -> None:
+    from app import nutrition
+
+    try:
+        if a.action == "day":
+            return out(nutrition.day_view(nutrition.day_of(a.day)))
+        if a.action == "targets":
+            given = (a.kcal, a.carbs, a.protein, a.fat)
+            if all(value is None for value in given):
+                return out({"history": [target.model_dump(mode="json") for target in nutrition.targets()]})
+            if None in given or not a.reason:
+                fail("Targets are set whole: --kcal, --carbs, --protein, --fat and --reason, once the athlete has agreed to them.")
+            return out(nutrition.set_targets(*given, a.reason, nutrition.day_of(a.date, future=True)))
+        day = nutrition.day_of(a.date)
+        if a.action == "meal":
+            items = [(food, amount) for food, _, amount in (item.rpartition("=") for item in a.items)]
+            out(nutrition.log_meal(a.meal, items, day, a.time, a.estimate))
+        elif a.action == "estimate":
+            out(nutrition.log_estimate(a.meal, a.description, a.kcal, a.carbs, a.protein, a.fat, day, a.time, a.alcohol, a.measured))
+        elif a.action == "water":
+            out(nutrition.log_water(a.litres, day, a.total))
+        elif a.action == "supplement":
+            out(nutrition.log_supplement(a.name, day, a.dose or "", a.time))
+        elif a.action == "edit":
+            estimate = True if a.estimate else False if a.measured else None
+            out(nutrition.edit_entry(
+                a.entry, day, a.amount, a.food, meal=a.meal, time=a.time, description=a.description, kcal=a.kcal, carbs_g=a.carbs,
+                protein_g=a.protein, fat_g=a.fat, litres=a.litres, dose=a.dose, estimate=estimate,
+            ))
+        elif a.action == "remove":
+            out(nutrition.remove_entry(a.entry, day))
+        elif a.action == "copy":
+            out(nutrition.copy(nutrition.day_of(a.source), day, None if a.meal == "all" else a.meal, a.time))
+        elif a.action == "resting":
+            out(nutrition.set_resting(a.kcal, day))
+    except nutrition.NutritionError as error:
+        fail(str(error))
+
+
 # --- into the stream ---------------------------------------------------------------------------
 def cmd_show(a) -> None:
     args, data = {}, None
@@ -343,6 +405,12 @@ def write_test(provider) -> list[str]:
     return [f"calendar: a test workout on {day} was created, {verdict}, and removed", *(f"  note: {note}" for note in made["notes"])]
 
 
+def macros(parser, of: str, required: bool = False) -> None:
+    parser.add_argument("--kcal", type=float, required=required, help=f"calories {of}")
+    for name, label in (("carbs", "carbohydrate"), ("protein", "protein"), ("fat", "fat")):
+        parser.add_argument(f"--{name}", type=float, required=required, help=f"grams of {label} {of}")
+
+
 def build() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="openstride", description="OpenStride: your training data as a workspace. With no command, runs the server.")
     sub = parser.add_subparsers(dest="command", metavar="command")
@@ -408,6 +476,74 @@ def build() -> argparse.ArgumentParser:
     p.add_argument("--note", help="log: anything the athlete said about it")
     p.add_argument("--time", help="log: start time, HH:MM")
     p.set_defaults(handler=cmd_source)
+
+    p = sub.add_parser("food", help="the food list: the foods the athlete eats, per 100 g, under the names they use")
+    p.add_argument("action", choices=["list", "add", "set", "remove"])
+    p.add_argument("food", nargs="?", help="add: the name the athlete uses. set, remove: its id or any of its names. list: words to look for")
+    p.add_argument("--name", action="append", help="another name the athlete uses for it, repeatable")
+    p.add_argument("--drop-name", action="append", help="set: a name that should no longer mean this food")
+    macros(p, "per 100 g")
+    p.add_argument("--piece", type=float, help="grams in one piece (an egg, a slice, a can), so an amount can be 2pc")
+    p.add_argument("--alcohol", action="store_true", help="it is an alcoholic drink")
+    p.add_argument("--source", choices=["label", "general"], help="where the numbers came from: a label photo, or general knowledge")
+    p.add_argument("--note", help="brand, flavour, anything that tells it apart")
+    p.set_defaults(handler=cmd_food)
+
+    p = sub.add_parser("nutrition", help="the daily food log: meals, water, alcohol, supplements, resting calories, targets, a day added up")
+    actions = p.add_subparsers(dest="action", metavar="action", required=True)
+    meals = ["breakfast", "lunch", "dinner", "snack"]
+
+    def action(name: str, text: str, date_help: str | None = "the day, YYYY-MM-DD, today or yesterday (default today)"):
+        made = actions.add_parser(name, help=text)
+        if date_help:
+            made.add_argument("--date", help=date_help)
+        made.set_defaults(handler=cmd_nutrition)
+        return made
+
+    q = action("meal", "log foods from the list: nutrition meal breakfast oats=100g banana=100g eggs=2pc")
+    q.add_argument("meal", choices=meals)
+    q.add_argument("items", nargs="+", metavar="food=amount", help="a food's id or name, and 100g, 250ml or 2pc")
+    q.add_argument("--time", help="HH:MM (default now, for today)")
+    q.add_argument("--estimate", action="store_true", help="the amounts are a guess")
+    q = action("estimate", "log something not in the list with its own numbers, marked as an estimate: a plate eaten out, a drink")
+    q.add_argument("meal", choices=meals)
+    q.add_argument("description")
+    macros(q, "for the whole portion", required=True)
+    q.add_argument("--time", help="HH:MM (default now, for today)")
+    q.add_argument("--alcohol", action="store_true", help="it is an alcoholic drink")
+    q.add_argument("--measured", action="store_true", help="the numbers are known, not a guess")
+    q = action("water", "log water in litres")
+    q.add_argument("litres", type=float)
+    q.add_argument("--total", action="store_true", help="this is the whole day's figure: replaces what was logged")
+    q = action("supplement", "log a supplement taken")
+    q.add_argument("name")
+    q.add_argument("--dose", help="as said: 20 mg, one tablet")
+    q.add_argument("--time", help="HH:MM (default now, for today)")
+    q = action("edit", "change one entry; its id is in `nutrition day`", "the day the entry is on (default today)")
+    q.add_argument("entry")
+    q.add_argument("--amount", help="100g, 250ml or 2pc")
+    q.add_argument("--food", help="a different food from the list")
+    q.add_argument("--meal", choices=meals)
+    q.add_argument("--time", help="HH:MM")
+    q.add_argument("--description")
+    macros(q, "for an entry with its own numbers")
+    q.add_argument("--litres", type=float)
+    q.add_argument("--dose")
+    q.add_argument("--estimate", action="store_true")
+    q.add_argument("--measured", action="store_true")
+    q = action("remove", "remove one entry", "the day the entry is on (default today)")
+    q.add_argument("entry")
+    q = action("copy", "log a meal again: nutrition copy breakfast --from yesterday", "the day to log it on (default today)")
+    q.add_argument("meal", choices=[*meals, "all"])
+    q.add_argument("--from", dest="source", required=True, help="the day to copy from")
+    q.add_argument("--time", help="HH:MM (default now, for today)")
+    q = action("resting", "the day's resting calories, as the athlete read them off the watch (0 clears)")
+    q.add_argument("kcal", type=float)
+    q = action("targets", "show the targets, or set new ones the athlete agreed to", "the first day the new targets hold (default today)")
+    macros(q, "a day")
+    q.add_argument("--reason", help="why, in a line; kept with the date")
+    q = action("day", "one day added up: meals, totals against targets, calories burned, the balance", None)
+    q.add_argument("day", nargs="?", help="YYYY-MM-DD, today or yesterday (default today)")
 
     p = sub.add_parser("analyse", help="hand a question to the analyst, which computes over the data in a sandbox")
     p.add_argument("question", nargs="?")

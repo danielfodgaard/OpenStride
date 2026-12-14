@@ -16,6 +16,7 @@ from app.providers import ProviderError
 FIRST_SYNC_DAYS = 180
 OVERLAP_DAYS = 3  # a watch can upload a run days after it was recorded
 INDEX_FIELDS = ("key", "id", "date", "start_local", "sport", "name", "distance_km", "moving_time_s", "avg_pace", "avg_hr", "load", "rpe", "planned_event_id", "partial")
+SHAPE = "2"  # raised when the neutral activity gains a field, so what is in the sync window is written again with it
 PUSHED_FIELDS = ("date", "type", "modality", "title", "distance_km", "duration_min", "target_pace", "description", "steps")
 
 
@@ -113,7 +114,7 @@ def sync(since: date | None = None, today: date | None = None) -> dict:
         seen = set()
         for record in fetched:
             seen.add(record["id"])
-            mark = digest(record["source"] or record)
+            mark = digest(record["source"] or record) + ":" + SHAPE
             existing = known.get(record["id"])
             if existing and digests.get(record["id"]) == mark and record["id"] not in owed:
                 continue

@@ -256,6 +256,7 @@ class IntervalsIcu:
             max_hr=round(raw.get("max_heartrate") or 0),
             avg_cadence_spm=round(cadence),
             elevation_gain_m=round(raw.get("total_elevation_gain") or 0, 1),
+            calories=raw.get("calories") or None,
             load=raw.get("icu_training_load"),
             intensity=raw.get("icu_intensity"),
             rpe=raw.get("icu_rpe") if raw.get("icu_rpe") is not None else raw.get("perceived_exertion"),
