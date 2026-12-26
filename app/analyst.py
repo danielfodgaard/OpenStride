@@ -46,7 +46,7 @@ def save(run: dict) -> None:
     workspace.write_file(run_file(run["id"]), json.dumps(run, indent=1))
 
 
-def new_run(question: str, web: bool, effort: str, context: str = "") -> dict:
+def new_run(question: str, web: bool, effort: str, context: str = "", nightly: bool = False) -> dict:
     now = datetime.now(timezone.utc)
     slug = re.sub(r"[^a-z0-9]+", "-", question.lower()).strip("-")[:40] or "analysis"
     run_id = f"{now:%Y-%m-%dT%H-%M}_{slug}"
@@ -55,7 +55,7 @@ def new_run(question: str, web: bool, effort: str, context: str = "") -> dict:
     scratch = runs_dir() / run_id
     (scratch / "report").mkdir(parents=True)
     workspace.install_skills(scratch, "analyst")
-    run = {"id": run_id, "state": "running", "question": question, "context": context, "web": web, "effort": effort,
+    run = {"id": run_id, "state": "running", "question": question, "context": context, "web": web, "effort": effort, "nightly": nightly,
            "started_at": workspace.now_iso(), "summary": "", "report": "", "error": ""}
     save(run)
     return run
@@ -78,6 +78,17 @@ def file_report(run_id: str) -> str:
     return run_id
 
 
+def clear_scratch(run_id: str) -> None:
+    """A run every night would fill the disk: once its report is filed, only what the run was is kept."""
+    for path in (runs_dir() / run_id).iterdir():
+        if path.name == "run.json":
+            continue
+        if path.is_dir() and not path.is_symlink():
+            shutil.rmtree(path, ignore_errors=True)
+        else:
+            path.unlink(missing_ok=True)
+
+
 async def execute(hub, run: dict) -> dict:
     scratch = runs_dir() / run["id"]
     settings = workspace.settings()
@@ -85,7 +96,8 @@ async def execute(hub, run: dict) -> dict:
         role="analyst", workspace=workspace.root(), cwd=scratch, scratch=scratch, web=bool(run["web"]),
         secrets=(str(workspace.state()), "approval_key", "session_secret"),
     )
-    token = hub.token_for("analyst")
+    nightly = bool(run.get("nightly"))
+    token = hub.token_for("reporter" if nightly else "analyst")  # a nightly run may show and draft nothing (app/agent_api.py)
     today = clock.today()
     prompt = "\n".join([
         f"Today is {today:%A} {today.isoformat()}.",
@@ -105,14 +117,14 @@ async def execute(hub, run: dict) -> dict:
             async for kind, payload in hub.runtime.run(request):
                 if kind == "text":
                     texts.append(payload.strip())
-                elif kind == "tool":
+                elif kind == "tool" and not nightly:
                     hub.stream.publish("status", text="The analyst is working on it…")
                 elif kind == "result":
                     result = payload
         finally:
             spool.unregister(scratch / ".rpc")
             hub.tokens.pop(token, None)
-    hub_module.record_usage(role="analyst", turn=run["id"], origin="analyst", model=request.model, cost_usd=result.get("cost_usd") or 0, usage=result.get("usage") or {})
+    hub_module.record_usage(role="analyst", turn=run["id"], origin="nightly_analysis" if nightly else "analyst", model=request.model, cost_usd=result.get("cost_usd") or 0, usage=result.get("usage") or {})
     run = status(run["id"]) | {"finished_at": workspace.now_iso(), "summary": texts[-1] if texts else "", "error": result.get("error") or ""}
     try:
         run["report"] = await asyncio.to_thread(file_report, run["id"])
@@ -122,16 +134,20 @@ async def execute(hub, run: dict) -> dict:
     run["state"] = "failed" if run["error"] and not run["report"] else "done"
     save(run)
     workspace.sweep(scratch)
+    if nightly and run["report"]:
+        clear_scratch(run["id"])
     hub.stream.publish("data_changed")
     return run
 
 
-def start(hub, question: str, web: bool = False, effort: str = "", context: str = "") -> dict:
+def start(hub, question: str, web: bool = False, effort: str = "", context: str = "", nightly: bool = False) -> dict:
     """Begin a run on the server's loop. Call from the loop."""
-    run = new_run(question, web, effort, context)
+    run = new_run(question, web, effort, context, nightly)
 
     async def runner():
         finished = await execute(hub, run)
+        if nightly:
+            return  # the coach hears of it in the morning (triggers.deliver_nightly)
         if not _waiting.get(run["id"]) and hub.agent is not None:
             # Nobody was waiting any more: tell the coach, so the athlete hears what was found.
             where = f" The report is reports/{finished['report']}/report.md." if finished["report"] else ""
@@ -139,6 +155,12 @@ def start(hub, question: str, web: bool = False, effort: str = "", context: str 
 
     _tasks[run["id"]] = asyncio.create_task(runner())
     return run
+
+
+def running(run_id: str) -> bool:
+    """Whether this server is working on the run. One that says so on file and isn't was lost to a restart."""
+    task = _tasks.get(run_id)
+    return task is not None and not task.done()
 
 
 async def wait(run_id: str, seconds: float) -> dict:

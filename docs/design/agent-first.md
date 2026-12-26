@@ -363,11 +363,12 @@ Omarchy briefs the agent when the system does something. OpenStride briefs it wh
 | Wellness signal | A sync shows an anomaly intervals.icu flags, or a sharp drop in HRV, sleep or form against the athlete's own baseline | Says so, asks how they feel, may propose an easier day |
 | Week end | The last planned day of the week has passed | The weekly review: planned against done, load against form, what the next week needs; proposals if so. The numbers come from an analyst run |
 | Block review | Every four weeks of a plan; off by default | An analyst run over the block: trends, what worked, what to change, as a report and possibly a proposal |
+| Nightly analysis | 3:00 each night while there is a plan | Syncs, then an analyst run over everything for a reason to improve the plan. It reports to the coach only: the server refuses it a card or a draft. When quiet hours end the coach judges the findings and stays silent, tells the athlete, or drafts a proposal |
 | Plan ends | The day after the race | The race report, an analyst run, and the plan-history entry in memory; asks what is next |
 | Calendar drift | A sync finds a planned event changed on the provider | Asks what the athlete wants |
 | Sync or budget problem | The connector fails, or spend passes the monthly cap in settings | Tells the athlete once, with what to do |
 
-Rules for triggers: quiet hours from settings; never more than one unprompted message in the stream without a reply, except for a new activity; medium effort; the athlete turns any of them off by saying so, which is a settings write the agent does itself.
+Rules for triggers: quiet hours from settings; never more than one unprompted message in the stream without a reply, except for a new activity and what the nightly analysis turned up; medium effort; the athlete turns any of them off by saying so, which is a settings write the agent does itself.
 
 ## Memory
 

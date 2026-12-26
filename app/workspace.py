@@ -51,6 +51,8 @@ DEFAULT_SETTINGS = {
         "morning_brief_time": "07:30",
         "wellness_signal": False,
         "block_review": False,
+        "nightly_analysis": True,
+        "nightly_analysis_time": "03:00",
     },
     "budget": {"monthly_usd": 0},  # 0 means no cap
     # True when the resting calories the athlete gives are the whole day's: the time spent training is then not counted twice.
@@ -335,7 +337,7 @@ def settings() -> dict:
     """The athlete's settings over the defaults. A broken file reads as the defaults, never as a crash."""
     given = load_yaml(root() / "settings.yaml", {})
     if isinstance(given, dict):
-        for section, keys in (("quiet_hours", ("from", "to")), ("triggers", ("morning_brief_time",))):
+        for section, keys in (("quiet_hours", ("from", "to")), ("triggers", ("morning_brief_time", "nightly_analysis_time"))):
             if isinstance(given.get(section), dict):
                 for key in keys:
                     given[section][key] = clock_text(given[section].get(key)) or given[section].get(key)
