@@ -34,7 +34,7 @@ The full reasoning is in [docs/design/agent-first.md](docs/design/agent-first.md
 
 ## What it is like to use
 
-**One screen.** A header with your next session and your form. A conversation below it. One box to type in, which also takes a photo or a `.fit` file, of any size.
+**One screen.** Your next session and your form at the top, a conversation below, and one box to type in, which also takes a photo or a `.fit` file, of any size.
 
 **The coach shows, not tells.** Ask how the week is going and you get the week as a card, drawn by code the same way every time, and two sentences on what to notice. Cards: a day, a week, a session, an activity, the plan, nutrition, a table, an analyst's report.
 
@@ -46,23 +46,23 @@ The full reasoning is in [docs/design/agent-first.md](docs/design/agent-first.md
 
 **Every night the plan is looked over.** At 3:00 the newest data is synced and the analyst goes over all of it for a reason to improve the plan: recovery (HRV, resting heart rate, sleep), progress ahead of or behind what the plan expected, patterns nobody asked about. It reports only to the coach. In the morning the coach weighs it against what it knows about you and decides: say nothing, tell you, or draft a change for you to approve.
 
-**Each day has one overview.** The Form tile opens it: the coach's morning status, what you told the coach on waking and after a workout, the numbers your provider measured (sleep, resting heart rate, HRV, form), and what was planned and done. Step back a day at a time to look at earlier ones.
+**Each day has one overview.** Tap Form to open it: the coach's morning status, what you told the coach on waking and after a workout, the numbers your provider measured (sleep, resting heart rate, HRV, form), and what was planned, done and eaten. A part with nothing in it is left out. Step back a day at a time to look at earlier ones.
 
 **You log food by telling the coach.** "100 grams of the normal oats, a banana and two eggs for breakfast", a photo of a label for a food it has not seen, a photo of a plate when eating out, "same breakfast as yesterday". The coach keeps a short list of the foods you actually eat under the names you use for them, and code adds up the numbers: each meal, the day against targets you agreed with the coach, how much of the total is an estimate, and intake against calories burned (training from the watch, resting calories given by you). Water, alcohol and supplements sit in the same log. The day overview shows it, and the coach reads it when it reviews your training.
 
-**Nutrition has its own page**, next to the plan: today's calories against your daily goal, the goal and how it changed, every week with its days and average, and your weight as a chart, each reading with a 5-day and a 10-day exponential average over it, and in weekly averages. The Data drawer shows the food bank: every food the coach has kept, with its numbers per 100 g.
+**Nutrition has its own page**, next to the plan: today's calories against your daily goal, the goal and how it changed, every week with its days and average, and your weight as a chart, each reading with a 5-day and a 10-day exponential average over it, and in weekly averages. The Data page shows the food bank: every food the coach has kept, with its numbers per 100 g.
 
 <p>
 <img src="docs/screenshots/nutrition-phone.png" alt="The nutrition page on a phone: today against the daily goal, and each day of the week with its calories" width="270">
 </p>
 
-**The app draws one chart, your weight.** The rest your provider already has, and better: the activity and day cards show the numbers and link to the provider's page for the pictures.
+**The app draws one chart, your weight.** The rest your provider already has, and better: the activity card shows the numbers and links to the provider's page for the pictures.
 
-**You can start the conversation over.** Clear gives the coach one turn to save what matters to its notes and the journal, then empties the page and starts a new session. Nothing in your data is removed, and the earlier conversation stays in the stream file.
+**You can start the conversation over.** **Clear conversation**, on the Data page, gives the coach one turn to save what matters to its notes and the journal, then empties the page and starts a new session. Nothing in your data is removed, and the earlier conversation stays in the stream file.
 
 **It remembers.** `athlete/memory.md` holds what data can't say: who you are, your history, how you respond to training, what you agreed. It outlives plans and conversations, and you can read and edit it.
 
-**You can look underneath.** The Data drawer shows your food bank and lists every file with who may write it, its history, and what the agents have cost this month.
+**You can look underneath.** The Data page shows your food bank and lists every file, with who writes it, its history, and what the agents have cost this month.
 
 ### The analyst
 
@@ -73,7 +73,7 @@ Behind the coach sits a second agent that computes instead of estimating. You ne
 - **What comes back.** A report with the scripts that made it, kept under `reports/`. Tables in your conversation. A plan proposal when the question was about the plan, which reaches you as the same approval card as any other change. The coach then tells you what was found.
 - **When it takes long.** If a run outlasts the coach's turn, the coach is briefed when it finishes and comes back to you.
 - **What it needs.** Data: with a few weeks of runs it will rightly say there is no trend yet. And memory: the coach and the analyst run at the same time, about 520 MB together, so a 1 GB server wants swap ([docs/SETUP.md](docs/SETUP.md#memory)).
-- **What it costs.** It is the most expensive single thing the app does, because a run is many steps on the same model as the coach, and the nightly check is one such run every day. Ask the coach to give the analyst a cheaper model, or to turn the nightly check off, if you want. The Data drawer shows what the month has cost.
+- **What it costs.** It is the most expensive single thing the app does, because a run is many steps on the same model as the coach, and the nightly check is one such run every day. Ask the coach to give the analyst a cheaper model, or to turn the nightly check off, if you want. The Data page shows what the month has cost.
 
 To use it, ask something that needs it: "has my pace at easy heart rate changed over the last two months?"
 
@@ -148,7 +148,7 @@ Open http://127.0.0.1:8000 and tell your coach about your next race.
 
 ## What it costs
 
-OpenStride is free. You pay for your own Claude API usage, and intervals.icu is free for your own data. Every turn's cost is recorded as the harness reports it; the Data drawer shows the month's total, and `budget.monthly_usd` in settings pauses the agent's own check-ins when it is reached.
+OpenStride is free. You pay for your own Claude API usage, and intervals.icu is free for your own data. Every turn's cost is recorded as the harness reports it; the Data page shows the month's total, and `budget.monthly_usd` in settings pauses the agent's own check-ins when it is reached.
 
 There are no measured per-action figures for this version yet. A turn now reads only what the question needs instead of the whole plan and history, and uses more round trips to do it, so the old numbers do not carry over. Models are settings: Claude Opus 5.5 for the coach and the analyst by default, a cheaper one for the analyst's bulk reading. You change them by asking.
 

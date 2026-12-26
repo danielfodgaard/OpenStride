@@ -1,11 +1,11 @@
 // The page: one stream to read, one box to write in. It draws what the server sends and computes nothing.
 import { LIVE, known, renderCard } from "./cards.js";
-import { amount, chip, dateText, el, timeText } from "./format.js";
+import { chip, dateText, el, timeText } from "./format.js";
 import { markdown } from "./md.js";
 
 const $ = (id) => document.getElementById(id);
-const events = $("events"), live = $("live"), streamBox = $("stream"), peek = $("peek"), drawer = $("drawer");
-const state = { first: null, last: 0, cleared: 0, busy: false, files: [], liveCards: new Map(), source: null, retry: 1000, typing: null, follow: true, scrolled: 0 };
+const events = $("events"), live = $("live"), scroller = $("scroller"), peek = $("peek");
+const state = { first: null, last: 0, cleared: 0, busy: false, files: [], liveCards: new Map(), source: null, retry: 1000, typing: null, loading: false };
 
 // --- talking to the server ---------------------------------------------------------------------
 async function api(path, options = {}) {
@@ -36,25 +36,34 @@ const ctx = {
   send: (text) => sendMessage(text),
   refresh: () => { refreshLive(); loadGlance(); },
   peek: async (type, args) => {
-    peek.replaceChildren(el("p", "Loading…", "muted"));
-    if (!peek.open) peek.showModal();
+    if (!peek.open) sheet(el("p", "Loading…", "muted"));
     try {
-      const data = await api(`/api/card?type=${type}&args=${encodeURIComponent(JSON.stringify(args || {}))}`);
-      const close = el("button", "Close", "quiet close");
-      close.type = "button";
-      close.addEventListener("click", () => peek.close());
-      peek.replaceChildren(close, renderCard(type, data, ctx));
+      sheet(renderCard(type, await api(`/api/card?type=${type}&args=${encodeURIComponent(JSON.stringify(args || {}))}`), ctx));
     } catch (error) {
-      peek.replaceChildren(el("p", error.message, "notice"));
+      sheet(el("p", error.message, "card-head"));
     }
   },
 };
+
+// What a tap opens: one sheet over the conversation.
+function sheet(content, page = "") {
+  const close = el("button", null, "close");
+  close.type = "button";
+  close.innerHTML = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13"/></svg>';
+  close.setAttribute("aria-label", "Close");
+  close.addEventListener("click", () => peek.close());
+  const same = page && peek.dataset.page === page;
+  peek.dataset.page = page;
+  peek.replaceChildren(close, content);
+  if (!peek.open) peek.showModal();
+  if (!same) peek.scrollTop = 0;
+}
 peek.addEventListener("click", (event) => { if (event.target === peek) peek.close(); });
 
 async function fillCard(box, type, args, data) {
   try {
     const built = data || await api(`/api/card?type=${type}&args=${encodeURIComponent(JSON.stringify(args || {}))}`);
-    box.replaceChildren(renderCard(type, built, ctx));
+    keep(() => box.replaceChildren(renderCard(type, built, ctx)));
   } catch (error) {
     if (!box.childElementCount || box.firstElementChild.classList.contains("muted")) box.replaceChildren(el("p", error.message, "muted"));
   }
@@ -89,31 +98,37 @@ function renderEvent(event) {
   return null;
 }
 
-function nearBottom() {
-  return window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 160;
-}
-
+// The end of the conversation is scroll position 0 and what is above it is negative, so at the end there is nothing to
+// do: the browser stays there. For a reader further up, `keep` makes a change without moving what they are looking at.
 function toEnd() {
-  window.scrollTo({ top: document.documentElement.scrollHeight });
+  scroller.scrollTop = 0;
 }
 
-function scrollDown(force = false) {
-  if (!force && !nearBottom()) return;
-  state.follow = true;
-  requestAnimationFrame(toEnd);
+function keep(change, fixed = null) {
+  if (!fixed && scroller.scrollTop < -24) {
+    const top = scroller.getBoundingClientRect().top;
+    fixed = [...events.children].find((node) => node.getBoundingClientRect().bottom > top);
+  }
+  const before = fixed?.getBoundingClientRect().top;
+  change();
+  if (fixed?.isConnected) scroller.scrollTop += fixed.getBoundingClientRect().top - before;
 }
 
-// The page opens at the newest message and stays there while the cards above it are still being filled in, or the
-// keyboard comes up. Scrolling up lets go; so does a tap in the stream, or opening a fold would jump away from it.
-history.scrollRestoration = "manual";
-window.addEventListener("scroll", () => {
-  if (nearBottom()) state.follow = true;
-  else if (window.scrollY < state.scrolled) state.follow = false;  // only a move up is the reader's: a card filled in below also leaves the end behind
-  state.scrolled = window.scrollY;
-}, { passive: true });
-events.addEventListener("click", () => { state.follow = false; }, true);
-new ResizeObserver(() => { if (state.follow) toEnd(); }).observe(streamBox);
-window.addEventListener("resize", () => { if (state.follow) toEnd(); });
+scroller.addEventListener("click", (event) => {  // a fold opens downward from where it was tapped
+  const summary = event.target.closest("summary");
+  if (!summary) return;
+  event.preventDefault();
+  keep(() => { summary.parentElement.open = !summary.parentElement.open; }, summary);
+});
+
+// On an iPhone the keyboard covers the page instead of making it smaller; this gives the page the part that is left.
+window.visualViewport?.addEventListener("resize", () => {
+  const { height, scale } = window.visualViewport;
+  if (scale === 1 && window.innerHeight - height > 80) {
+    document.documentElement.style.setProperty("--height", `${height}px`);
+    if (!peek.open) window.scrollTo(0, 0);
+  } else document.documentElement.style.removeProperty("--height");
+});
 
 function addEvent(event, { prepend = false } = {}) {
   if (event.id && !prepend) {
@@ -124,10 +139,8 @@ function addEvent(event, { prepend = false } = {}) {
   const node = renderEvent(event);
   if (!node) return;
   node.dataset.id = event.id || "";
-  const stick = nearBottom();
   if (prepend) events.prepend(node);
-  else events.append(node);
-  if (!prepend && stick) scrollDown(true);
+  else keep(() => events.append(node));
 }
 
 async function loadHistory() {
@@ -137,16 +150,16 @@ async function loadHistory() {
   state.first = null;
   state.cleared = data.cleared || 0;
   for (const event of data.events) addEvent(event);
-  $("earlier").hidden = !(state.first && state.first > state.cleared + 1);
   setBusy(data.busy);
   if (!data.events.length) events.append(emptyState());
-  scrollDown(true);
+  toEnd();
+  loadEarlier();
 }
 
 function emptyState() {
-  const box = el("section", null, "card welcome");
+  const box = el("section", null, "card card-welcome");
   box.append(el("h3", "Welcome to OpenStride"));
-  box.append(el("p", "Everything here happens in this conversation. Tell your coach about your next race and how you train, ask about a run, or ask for a change. The only thing that waits for your approval is a change to your plan."));
+  box.append(el("p", "Tell your coach about your next race and how you train, or ask about a run."));
   const actions = el("div", null, "actions");
   for (const text of ["I want to train for a race", "What do you know about my training so far?"]) {
     const button = el("button", text);
@@ -158,14 +171,19 @@ function emptyState() {
   return box;
 }
 
-$("earlier").addEventListener("click", async () => {
-  const data = await api(`/api/stream?limit=80&before=${state.first}`);
-  const height = document.documentElement.scrollHeight;
-  state.follow = false;
-  for (const event of data.events.reverse()) addEvent(event, { prepend: true });
-  $("earlier").hidden = !(state.first && state.first > state.cleared + 1) || !data.events.length;
-  window.scrollTo({ top: document.documentElement.scrollHeight - height + window.scrollY });
-});
+// Older messages come in as the reader nears the top.
+async function loadEarlier() {
+  const above = scroller.scrollHeight - scroller.clientHeight + scroller.scrollTop;
+  if (state.loading || above > 800 || !(state.first > state.cleared + 1)) return;
+  state.loading = true;
+  try {
+    const data = await api(`/api/stream?limit=80&before=${state.first}`);
+    if (!data.events.length) state.first = 0;
+    for (const event of data.events.reverse()) addEvent(event, { prepend: true });
+  } catch { /* the next scroll tries again */ }
+  state.loading = false;
+}
+scroller.addEventListener("scroll", loadEarlier, { passive: true });
 
 // The reply as it is written, and what the wait is for.
 function setBusy(busy) {
@@ -176,22 +194,23 @@ function setBusy(busy) {
   else clearTyping();
 }
 
-function showTyping(status) {
-  if (!state.typing) {
-    live.hidden = false;
-    const text = el("div", null, "message coach streaming");
-    const line = el("p", "", "status");
-    live.replaceChildren(text, line);
-    state.typing = { text, line, raw: "" };
-  }
-  if (status) state.typing.line.textContent = status;
-  scrollDown();
+function showTyping(status, text) {
+  keep(() => {
+    if (!state.typing) {
+      live.hidden = false;
+      const reply = el("div", null, "message coach streaming");
+      const line = el("p", "", "status");
+      live.replaceChildren(reply, line);
+      state.typing = { text: reply, line, raw: "" };
+    }
+    if (status) state.typing.line.textContent = status;
+    if (text !== undefined) state.typing.text.textContent = text;
+  });
 }
 
 function clearTyping() {
   state.typing = null;
-  live.hidden = true;
-  live.replaceChildren();
+  keep(() => { live.hidden = true; live.replaceChildren(); });
 }
 
 function connect() {
@@ -202,7 +221,7 @@ function connect() {
     try {  // whatever was missed while the connection was down
       const data = await api(`/api/stream?after=${state.last}&limit=500`);
       if ((data.cleared || 0) !== state.cleared) { await loadHistory(); return; }  // cleared while this page was away
-      events.querySelector(".welcome")?.remove();
+      events.querySelector(".card-welcome")?.remove();
       for (const event of data.events) addEvent(event);
       setBusy(data.busy);
     } catch { /* the next open tries again */ }
@@ -210,8 +229,8 @@ function connect() {
   const on = (name, handler) => source.addEventListener(name, (message) => handler(JSON.parse(message.data)));
   for (const kind of ["message", "card", "proposal", "notice"]) {
     on(kind, (event) => {
-      events.querySelector(".welcome")?.remove();
-      if (kind === "message" && event.role === "coach" && state.typing) { state.typing.raw = ""; state.typing.text.replaceChildren(); }
+      events.querySelector(".card-welcome")?.remove();
+      if (kind === "message" && event.role === "coach" && state.typing) { state.typing.raw = ""; showTyping("", ""); }
       addEvent(event);
     });
   }
@@ -225,12 +244,11 @@ function connect() {
   on("delta", (event) => {
     showTyping();
     state.typing.raw += event.text;
-    state.typing.text.textContent = state.typing.raw.trim() === "SILENT" ? "" : state.typing.raw.trimStart();
-    scrollDown();
+    showTyping("", state.typing.raw.trim() === "SILENT" ? "" : state.typing.raw.trimStart());
   });
-  on("reset", () => { if (state.typing) { state.typing.raw = ""; state.typing.text.replaceChildren(); } });
+  on("reset", () => { if (state.typing) { state.typing.raw = ""; showTyping("", ""); } });
   on("plan_changed", () => ctx.refresh());
-  on("data_changed", () => { ctx.refresh(); if (!drawer.hidden) loadDrawer(); });
+  on("data_changed", () => { ctx.refresh(); if (peek.open && peek.dataset.page === "data") openData(); });
   source.addEventListener("error", () => {
     source.close();
     setTimeout(connect, state.retry);
@@ -269,7 +287,7 @@ async function sendMessage(text) {
   try {
     await api("/api/messages", { method: "POST", body });
     setBusy(true);
-    scrollDown(true);
+    toEnd();
     return true;
   } catch (error) {
     state.files = sent;
@@ -308,11 +326,10 @@ document.addEventListener("drop", (event) => {
 $("stop").addEventListener("click", () => post("/api/turn/stop").catch((error) => toast(error.message)));
 
 // --- the glance header -------------------------------------------------------------------------
-function tile(label, value, sub, onClick) {
-  const button = el("button", null, "tile");
+function tile(value, sub, onClick, look = "") {
+  const button = el("button", null, `tile ${look}`.trim());
   button.type = "button";
-  button.append(el("span", label, "k"), el("span", value, "v"));
-  if (sub) button.append(el("span", sub, "s"));
+  button.append(el("span", value, "v"), el("span", sub, "s"));
   button.addEventListener("click", onClick);
   return button;
 }
@@ -320,28 +337,38 @@ function tile(label, value, sub, onClick) {
 async function loadGlance() {
   let data;
   try { data = await api("/api/glance?page=2"); } catch { return; }
-  const box = $("glance");
-  const tiles = [];
-  const next = data.next_session, form = data.form;
+  const next = data.next_session, form = data.form, waiting = data.pending_proposals || [];
   const openDay = () => ctx.peek("day", { date: "today" });
-  if (next) tiles.push(tile("Next session", next.title, [next.date === data.today ? "Today" : dateText(next.date), amount(next)].filter(Boolean).join(" · "), () => ctx.peek("session", { id: next.id })));
-  if (!next || !form) tiles.push(tile("Today", dateText(data.today), "your day", openDay));  // the form tile opens the day; without it this one does
-  if (form) tiles.push(tile("Form", String(form.value), `fitness ${form.fitness}`, openDay));
-  if (data.pending_proposals?.length) tiles.push(tile("Waiting for you", `${data.pending_proposals.length} proposal${data.pending_proposals.length > 1 ? "s" : ""}`, "to approve", () => ctx.peek("proposal", { id: data.pending_proposals[0] })));
+  const tiles = [];
+  if (waiting.length) tiles.push(tile("Plan change", "to approve", () => ctx.peek("proposal", { id: waiting[0] }), "waiting"));
+  else if (next) tiles.push(tile(next.title, next.date === data.today ? "Today" : dateText(next.date), () => ctx.peek("session", { id: next.id })));
+  tiles.push(form ? tile(String(form.value).replace("-", "−"), "Form", openDay, "form") : tile("Today", "", openDay));  // both open the day
   $("plan-button").hidden = !data.has_plan;
-  box.hidden = !tiles.length;
-  box.replaceChildren(...tiles);
+  $("glance").replaceChildren(...tiles);
 }
 
-// --- the data drawer: read-only, for trust -----------------------------------------------------
-const TIER = { gated: ["Needs your approval", "warning"], recorded: ["Record", ""], server: ["App", ""], authored: ["Coach", "good"] };
+// --- the data page: read-only, for trust, and the few things that are not a conversation -------
+const TIER = { gated: "Changes only when you approve a proposal", recorded: "Written by the sync", server: "Written by the app", authored: "Written by your coach" };
+
+function button(label, onClick, look = "") {
+  const node = el("button", label, look);
+  node.type = "button";
+  node.addEventListener("click", onClick);
+  return node;
+}
+
+function changes(name, log) {
+  const fold = el("details"), list = el("ul", null, "plain notes");
+  fold.append(el("summary", name), list);
+  for (const entry of log) list.append(el("li", `${timeText(entry.at)}: ${entry.message}`));
+  return fold;
+}
 
 async function openFile(path) {
   const data = await api(`/api/file?path=${encodeURIComponent(path)}`);
   const view = el("div", null, "card-body");
-  const [label, tone] = TIER[data.tier] || ["", ""];
   const title = el("div", null, "card-head");
-  title.append(el("h3", data.path), chip(label, tone));
+  title.append(el("h3", data.path), el("p", TIER[data.tier] || "", "muted"));
   view.append(title);
   if (data.image) {
     const image = el("img");
@@ -356,153 +383,121 @@ async function openFile(path) {
     view.append(el("pre", text));
   }
   if (data.truncated) view.append(el("p", "The file is longer; this is its start.", "muted"));
-  if (data.log?.length) {
-    const fold = el("details");
-    fold.append(el("summary", `History (${data.log.length})`));
-    const list = el("ul");
-    for (const entry of data.log) list.append(el("li", `${timeText(entry.at)}: ${entry.message}`));
-    fold.append(list);
-    view.append(fold);
-  }
-  const close = el("button", "Close", "quiet close");
-  close.type = "button";
-  close.addEventListener("click", () => peek.close());
-  peek.replaceChildren(close, view);
-  if (!peek.open) peek.showModal();
+  if (data.log?.length) view.append(changes("History", data.log));
+  const actions = el("div", null, "actions");
+  actions.append(button("Back", () => showData()));
+  view.append(actions);
+  sheet(view);
 }
 
 // The food bank: every food the coach has kept, under the athlete's own names for it.
 function foodBank(bank) {
   const fold = el("details");
   fold.open = true;
-  fold.append(el("summary", bank.error ? "Food bank" : `Food bank (${bank.foods.length})`));
+  const summary = el("summary", "Food bank");
+  if (bank.foods?.length) summary.append(el("span", "per 100 g", "muted"));
+  fold.append(summary);
   if (bank.error) fold.append(el("p", bank.error, "notice"));
-  else if (!bank.foods.length) fold.append(el("p", "No foods yet. Tell your coach what you eat, or send a photo of a label, and the food is kept here.", "muted"));
+  else if (!bank.foods.length) fold.append(el("p", "No foods yet.", "muted"));
   else {
-    const list = el("ul", null, "foods");
+    const list = el("ul", null, "plain foods");
     for (const food of bank.foods) {
       const item = el("li");
       const [name, ...others] = food.names;
-      item.append(el("strong", name));
-      if (others.length) item.append(el("span", `also: ${others.join(", ")}`, "muted"));
-      item.append(el("span", `${Math.round(food.kcal)} kcal · ${food.carbs_g} g carbs · ${food.protein_g} g protein · ${food.fat_g} g fat`));
-      item.append(el("span", [food.piece_g ? `one is ${food.piece_g} g` : "", food.source === "label" ? "from the label" : "general figures", food.note].filter(Boolean).join(" · "), "muted"));
+      item.append(el("strong", name), el("span", `${Math.round(food.kcal)} kcal · ${food.carbs_g} g carbs · ${food.protein_g} g protein · ${food.fat_g} g fat`));
+      const more = [others.length ? `also ${others.join(", ")}` : "", food.piece_g ? `one is ${food.piece_g} g` : "", food.note].filter(Boolean).join(" · ");
+      if (more) item.append(el("span", more, "muted"));
       list.append(item);
     }
-    fold.append(el("p", "Per 100 g. To change one, tell your coach.", "muted"), list);
+    fold.append(list);
   }
   return fold;
 }
 
-async function loadDrawer() {
-  const [status, listing, log, bank] = await Promise.all([
-    api("/api/status"), api("/api/files"), api("/api/log?limit=15"), api("/api/foods").catch((error) => ({ error: error.message })),
-  ]);
-  const box = el("div", null, "drawer-body");
-  box.append(el("h2", "Your data"));
-  const provider = status.provider;
-  const facts = el("ul", null, "facts");
-  facts.append(el("li", provider.connected ? `Provider: ${provider.name}${provider.last_sync_at ? `, synced ${timeText(provider.last_sync_at)}` : ""}` : "No provider connected yet (see docs/SETUP.md)"));
-  if (provider.error) facts.append(el("li", `Last sync failed: ${provider.error}`));
-  facts.append(el("li", `Agent: ${status.runtime}; shell sandbox ${status.sandbox}`));
-  const usage = status.usage;
-  facts.append(el("li", `This month: $${usage.cost_usd.toFixed(2)} over ${usage.turns} turns${usage.monthly_cap_usd ? ` (cap $${usage.monthly_cap_usd})` : ""}`));
-  box.append(facts);
-  const actions = el("div", null, "actions");
-  if (provider.connected) {
-    const sync = el("button", "Sync now");
-    sync.type = "button";
-    sync.addEventListener("click", async () => {
-      sync.disabled = true;
-      try { const result = await post("/api/sync"); toast(`Synced: ${result.new.length} new, ${result.updated.length} updated.`); } catch (error) { toast(error.message); }
-      sync.disabled = false;
-      loadDrawer();
-    });
-    actions.append(sync);
-  }
-  const backup = el("a", "Download backup", "button");
-  backup.href = "/api/backup";
-  actions.append(backup);
-  box.append(actions, foodBank(bank));
-
+function fileFolds(files) {
+  const all = el("details"), folds = el("div", null, "folds");
+  all.append(el("summary", "Files"), folds);
   const groups = new Map();
-  for (const file of listing.files) {
-    const top = file.path.includes("/") ? file.path.split("/")[0] : "(top)";
+  for (const file of files) {
+    const top = file.path.includes("/") ? file.path.split("/")[0] : "";
     if (!groups.has(top)) groups.set(top, []);
     groups.get(top).push(file);
   }
-  for (const [name, files] of groups) {
-    const fold = el("details");
-    const [label, tone] = TIER[files[0].tier] || ["", ""];
-    const summary = el("summary", `${name} (${files.length}) `);
-    summary.append(chip(label, tone));
-    fold.append(summary);
-    const list = el("ul", null, "files");
-    for (const file of files.slice(-200).reverse()) {
-      const link = el("button", file.path.split("/").slice(name === "(top)" ? 0 : 1).join("/"), "link");
-      link.type = "button";
-      link.addEventListener("click", () => openFile(file.path).catch((error) => toast(error.message)));
+  for (const [name, inside] of groups) {
+    const fold = el("details"), list = el("ul", null, "plain");
+    const summary = el("summary", name || "other");
+    summary.append(el("span", String(inside.length), "muted"));
+    fold.append(summary, list);
+    for (const file of inside.slice(-200).reverse()) {
       const item = el("li");
-      item.append(link);
+      item.append(button(file.path.split("/").slice(name ? 1 : 0).join("/"), () => openFile(file.path).catch((error) => toast(error.message)), "link"));
       list.append(item);
     }
-    fold.append(list);
-    box.append(fold);
+    folds.append(fold);
   }
-  const history = el("details");
-  history.append(el("summary", "Latest changes"));
-  const list = el("ul");
-  for (const entry of log.log) list.append(el("li", `${timeText(entry.at)}: ${entry.message}`));
-  history.append(list);
-  box.append(history);
-  box.append(el("p", `OpenStride ${status.version}. Everything here is a file on your own machine, in a git repository.`, "muted"));
-  drawer.replaceChildren(box);
+  return all;
 }
 
+async function openData() {
+  const [status, listing, log, bank] = await Promise.all([
+    api("/api/status"), api("/api/files"), api("/api/log?limit=15"), api("/api/foods").catch((error) => ({ error: error.message })),
+  ]);
+  const { provider, usage } = status;
+  const box = el("div", null, "card-body");
+  const head = el("div", null, "card-head");
+  head.append(el("h3", "Data"));
+  head.append(el("p", provider.connected ? `${provider.name}${provider.last_sync_at ? `, synced ${timeText(provider.last_sync_at)}` : ""}` : "No provider connected yet (see docs/SETUP.md)", "muted"));
+  head.append(el("p", `$${usage.cost_usd.toFixed(2)}${usage.monthly_cap_usd ? ` of $${usage.monthly_cap_usd}` : ""} this month`, "muted"));
+  box.append(head);
+  if (provider.error) box.append(el("p", `Last sync failed: ${provider.error}`, "notice"));
+  if (status.sandbox === "off") head.append(el("p", "Shell sandbox off (see docs/SETUP.md)", "muted"));
+
+  const actions = el("div", null, "actions grid");
+  if (provider.connected) {
+    actions.append(button("Sync now", async (event) => {
+      event.target.disabled = true;
+      try { const result = await post("/api/sync"); toast(`Synced: ${result.new.length} new, ${result.updated.length} updated.`); } catch (error) { toast(error.message); }
+      showData();
+    }));
+  }
+  const backup = el("a", "Download backup", "button");
+  backup.href = "/api/backup";
+  actions.append(backup, button(isDark() ? "Light mode" : "Dark mode", () => { setTheme(isDark() ? "light" : "dark"); showData(); }), button("Clear conversation", askToClear));
+
+  const folds = el("div", null, "folds");
+  folds.append(foodBank(bank), fileFolds(listing.files), changes("Latest changes", log.log));
+  box.append(actions, folds, el("p", `OpenStride ${status.version}`, "muted"));
+  sheet(box, "data");
+}
+
+const showData = () => openData().catch((error) => sheet(el("p", error.message, "card-head")));
+$("data-button").addEventListener("click", showData);
 $("plan-button").addEventListener("click", () => ctx.peek("plan", {}));
 $("nutrition-button").addEventListener("click", () => ctx.peek("nutrition", {}));
 
 // Starting over: the coach saves what matters first, then the page empties. Nothing in the data is removed.
-$("clear-button").addEventListener("click", () => {
-  const box = el("div", null, "card-body");
-  box.append(el("h3", "Clear the conversation?"));
-  box.append(el("p", "Your coach first saves what matters from this conversation to its notes, then starts fresh with an empty page. Your plan, your activities, the journal and each day's overview stay as they are."));
-  const actions = el("div", null, "actions");
-  const yes = el("button", "Save notes and clear", "primary"), no = el("button", "Cancel");
-  yes.type = no.type = "button";
-  no.addEventListener("click", () => peek.close());
-  yes.addEventListener("click", async () => {
-    yes.disabled = true;
-    try { await post("/api/conversation/clear"); setBusy(true); peek.close(); } catch (error) { toast(error.message); peek.close(); }
-  });
-  actions.append(yes, no);
-  box.append(actions);
-  peek.replaceChildren(box);
-  if (!peek.open) peek.showModal();
-});
-
-$("data-button").addEventListener("click", () => {
-  drawer.hidden = !drawer.hidden;
-  $("data-button").setAttribute("aria-expanded", String(!drawer.hidden));
-  document.body.classList.toggle("drawer-open", !drawer.hidden);
-  if (!drawer.hidden) loadDrawer().catch((error) => drawer.replaceChildren(el("p", error.message, "notice")));
-});
+function askToClear() {
+  const box = el("div", null, "card-body"), head = el("div", null, "card-head"), actions = el("div", null, "actions");
+  head.append(el("h3", "Clear the conversation?"));
+  actions.append(button("Clear", async (event) => {
+    event.target.disabled = true;
+    try { await post("/api/conversation/clear"); setBusy(true); } catch (error) { toast(error.message); }
+    peek.close();
+  }, "primary"), button("Cancel", () => peek.close()));
+  box.append(head, el("p", "Your coach saves its notes first. Your plan and data stay."), actions);
+  sheet(box);
+}
 
 // --- theme, start --------------------------------------------------------------
-const themeButton = $("theme-toggle");
-function showTheme() {
-  const dark = document.documentElement.dataset.theme ? document.documentElement.dataset.theme === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
-  themeButton.textContent = dark ? "Light" : "Dark";
-  document.querySelector('meta[name="theme-color"]').content = dark ? "#0e1418" : "#f4f6f7";
-}
-themeButton.addEventListener("click", () => {
-  const dark = themeButton.textContent === "Dark";
-  document.documentElement.dataset.theme = dark ? "dark" : "light";
-  try { localStorage.setItem("openstride:theme", dark ? "dark" : "light"); } catch { /* private mode */ }
-  showTheme();
-});
-showTheme();
+const isDark = () => (document.documentElement.dataset.theme || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark";
+const colorBrowser = () => { document.querySelector('meta[name="theme-color"]').content = isDark() ? "#161f25" : "#ffffff"; };
 
+function setTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  try { localStorage.setItem("openstride:theme", theme); } catch { /* private mode */ }
+  colorBrowser();
+}
+colorBrowser();
 
 loadHistory().catch((error) => events.replaceChildren(el("p", error.message, "notice"))).finally(connect);
 loadGlance();

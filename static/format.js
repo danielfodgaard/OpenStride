@@ -38,16 +38,16 @@ export function paceText(secondsPerKm) {
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
 }
 
-// What a planned session asks for, in a few words.
-export function amount(session) {
+// What a planned session asks for, in a few words; `title` leaves out what the title already says.
+export function amount(session, title = "") {
   const parts = [];
   if (session.distance_km) parts.push(km(session.distance_km));
   else if (session.duration_min) parts.push(`${Number(session.duration_min)} min`);
   if (session.target_pace) parts.push(session.target_pace);
-  return parts.join(" · ");
+  return parts.filter((part) => !title.includes(part)).join(" · ");
 }
 
-export function table(headers, rows, numeric = []) {
+export function table(headers, rows) {
   const t = el("table");
   const head = el("tr");
   for (const header of headers) head.append(el("th", header));
@@ -56,11 +56,10 @@ export function table(headers, rows, numeric = []) {
   const body = el("tbody");
   for (const row of rows) {
     const tr = el("tr");
-    row.forEach((cell, index) => {
+    row.forEach((cell) => {
       const td = el("td");
       if (cell instanceof Node) td.append(cell);
       else td.textContent = cell ?? "";
-      if (numeric.includes(index) || typeof cell === "number") td.className = "num";
       tr.append(td);
     });
     body.append(tr);

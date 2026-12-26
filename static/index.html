@@ -16,37 +16,33 @@
 try { const t = localStorage.getItem("openstride:theme"); if (t) document.documentElement.dataset.theme = t; } catch {}
 </script>
 </head>
-<body>
+<body class="app">
 <header class="appbar">
   <span class="brand"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M62 30 H35 A20 20 0 0 0 35 70 H65 A20 20 0 0 0 85 50" fill="none" stroke="currentColor" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/><circle cx="78" cy="35" r="7" fill="#E8501A"/></svg><span class="brand-name">OpenStride</span></span>
   <span class="appbar-actions">
     <button type="button" class="quiet" id="plan-button" hidden>Plan</button>
     <button type="button" class="quiet" id="nutrition-button">Nutrition</button>
-    <button type="button" class="quiet" id="clear-button" title="Clear the conversation; your coach saves its notes first">Clear</button>
-    <button type="button" class="quiet" id="data-button" aria-controls="drawer" aria-expanded="false">Data</button>
-    <button type="button" class="quiet" id="theme-toggle"></button>
+    <button type="button" class="quiet" id="data-button">Data</button>
   </span>
 </header>
 <nav class="glance" id="glance" aria-label="At a glance"></nav>
-<div class="layout">
-  <main class="stream" id="stream">
-    <button type="button" class="quiet earlier" id="earlier" hidden>Earlier</button>
+<div class="scroller" id="scroller">
+  <main class="stream">
     <div id="events" class="events" role="log" aria-live="polite"></div>
     <div id="live" class="live" hidden></div>
   </main>
-  <aside class="drawer" id="drawer" aria-label="Your data" hidden></aside>
 </div>
 <form class="composer" id="composer">
   <div class="attachments" id="attachments" hidden></div>
   <div class="composer-row">
-    <button type="button" class="quiet icon" id="attach" aria-label="Attach a file" title="Attach a file: a .fit or .gpx recording, a photo, a screenshot">＋</button>
+    <button type="button" class="quiet" id="attach" aria-label="Attach a file" title="Attach a file"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M11 4v14M4 11h14"/></svg></button>
     <input type="file" id="file-input" multiple hidden>
-    <textarea id="message" rows="1" placeholder="Ask, tell or change anything" aria-label="Message to your coach" enterkeyhint="send"></textarea>
-    <button type="submit" class="primary" id="send">Send</button>
-    <button type="button" class="danger" id="stop" hidden>Stop</button>
+    <textarea id="message" rows="1" placeholder="Message" aria-label="Message to your coach" enterkeyhint="send"></textarea>
+    <button type="submit" class="primary" id="send" aria-label="Send" title="Send"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 18V4M5 10l6-6 6 6"/></svg></button>
+    <button type="button" id="stop" aria-label="Stop" title="Stop" hidden><svg width="14" height="14" aria-hidden="true"><rect width="14" height="14" rx="2" fill="currentColor"/></svg></button>
   </div>
 </form>
-<dialog class="sheet wide" id="peek"></dialog>
+<dialog class="sheet" id="peek"></dialog>
 <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
 <script type="module" src="app.js"></script>
 </body>
