@@ -38,6 +38,7 @@ STATUS_BY_COMMAND = (
     (r"openstride plan draft", "Preparing a plan change…"),
     (r"openstride plan (validate|diff|export)", "Checking the plan…"),
     (r"openstride source (sync|check)", "Syncing your activities…"),
+    (r"openstride garmin", "Asking Garmin…"),
     (r"openstride source (push|upload|wellness|log)", "Updating your training log…"),
     (r"openstride source streams", "Reading a recording…"),
     (r"openstride analyse", "The analyst is working on it…"),

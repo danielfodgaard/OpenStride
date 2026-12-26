@@ -15,7 +15,7 @@ if not IN_AGENT_SHELL:
         pass
 
 # Never handed to an agent's shell: the runtime blanks these in the subprocess environment.
-SECRET_ENV = ("INTERVALS_ICU_API_KEY", "OPENSTRIDE_PASSWORD", "TS_AUTHKEY")
+SECRET_ENV = ("INTERVALS_ICU_API_KEY", "GARMIN_PERSONAL_API_KEY", "OPENSTRIDE_PASSWORD", "TS_AUTHKEY")
 
 
 @dataclass(frozen=True)
@@ -28,6 +28,8 @@ class Settings:
     provider: str  # which analyzer holds the record: intervals_icu, demo or none
     icu_athlete_id: str
     icu_api_key: str
+    garmin_sync: str  # personal_api or off: the coach may query Garmin's official read-only API
+    garmin_key: str
     runtime: str  # claude, or scripted for the offline demo and tests
     sandbox: str  # auto, on, weak or off: OS sandboxing of the agents' shells
 
@@ -41,8 +43,19 @@ class Settings:
         return self.data_dir / "state"
 
 
+def garmin_sync(demo: bool, key: str) -> str:
+    """GARMIN_SYNC as in 0.1, with GARMIN_MODE as its older name. With neither, having a key is enough."""
+    if demo:
+        return "off"
+    given = os.environ.get("GARMIN_SYNC") or os.environ.get("GARMIN_MODE") or ("personal_api" if key else "off")
+    if given not in ("off", "personal_api", "unofficial"):
+        raise ValueError(f"GARMIN_SYNC must be off or personal_api, not {given!r}")
+    return "off" if given == "off" else "personal_api"  # the old mode "unofficial" read through the official API too
+
+
 def load() -> Settings:
     key = os.environ.get("INTERVALS_ICU_API_KEY") or ""
+    garmin_key = (os.environ.get("GARMIN_PERSONAL_API_KEY") or "").strip()
     demo = bool(os.environ.get("OPENSTRIDE_DEMO"))
     provider = os.environ.get("OPENSTRIDE_PROVIDER") or ("demo" if demo else "intervals_icu" if key else "none")
     if provider not in ("intervals_icu", "demo", "none"):
@@ -62,6 +75,8 @@ def load() -> Settings:
         provider=provider,
         icu_athlete_id=os.environ.get("INTERVALS_ICU_ATHLETE_ID") or "0",  # 0 is "the key's own athlete"
         icu_api_key=key,
+        garmin_sync=garmin_sync(demo, garmin_key),
+        garmin_key=garmin_key,
         runtime=os.environ.get("OPENSTRIDE_RUNTIME") or ("scripted" if demo else "claude"),
         sandbox=sandbox,
     )

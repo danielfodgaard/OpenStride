@@ -348,11 +348,11 @@ def now_iso() -> str:
 
 def guide_text() -> str:
     """The guide with the active provider's page: what its fields mean, in its own units."""
-    from app import providers
+    from app import garmin, providers
 
     provider = providers.active()
     page = getattr(provider, "guide", "") if provider else "### No provider yet\n\nNo provider is connected, so activities/ and wellness/ are empty. Setup is in docs/SETUP.md: an intervals.icu API key in .env."
-    return (GUIDE_DIR / "GUIDE.md").read_text().replace("{{PROVIDER}}", page)
+    return (GUIDE_DIR / "GUIDE.md").read_text().replace("{{PROVIDER}}", page).replace("{{GARMIN}}\n\n", f"{garmin.guide()}\n\n" if garmin.connected() else "")
 
 
 def install_skills(target: Path, role: str) -> None:

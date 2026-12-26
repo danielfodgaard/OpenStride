@@ -99,6 +99,16 @@ On a server without Tailscale installed, uncomment the `tailscale` service in `c
 
 The app needs a connection to the server; nothing is kept on the phone.
 
+## Garmin
+
+intervals.icu holds your record. Garmin knows more than it passes on (Body Battery, stress, sleep stages, training effect, VO2 max), and your coach can ask it directly through Garmin's official, read-only Personal API:
+
+1. Create a key at <https://connect.garmin.com/app/settings/personalApiToken> and choose 365 days. It is shown once.
+2. Set `GARMIN_PERSONAL_API_KEY=<your key>` in `.env` and restart. A key left from 0.1 is picked up as it is, unless `GARMIN_SYNC=off`.
+3. `openstride doctor` says whether Garmin accepts it.
+
+Then ask: "what did Garmin make of my sleep this week?" The coach and the analyst run `openstride garmin <query>`; the server makes the call, so neither ever sees the key. The key mints a 24-hour access token, kept in `data/state/secrets/` with mode 600 and left out of backups. What Garmin returns goes to the model like the rest of your data, and is not added to the record. Nothing is written to Garmin. When the key expires, the coach says Garmin refused it: make a new one and replace it.
+
 ## Password
 
 Set `OPENSTRIDE_PASSWORD` for any setup other than localhost or Tailscale. Every page and API route then needs a login, valid for 30 days on that device. Changing the password signs every device out.
@@ -143,7 +153,7 @@ Activities themselves now come from the provider. If your watch history is alrea
 
 The plan is not sent to your intervals.icu calendar by the migration. Ask your coach to send it ("put my plan on my watch"), or it goes with your first approved change.
 
-`openstride migrate` runs the same import by hand; `--force` replaces a plan the workspace already has, and running it twice changes nothing. To go back to 0.1, check out the old version: its files are where it left them. Garmin settings in `.env` (`GARMIN_*`) are no longer used; intervals.icu takes that role.
+`openstride migrate` runs the same import by hand; `--force` replaces a plan the workspace already has, and running it twice changes nothing. To go back to 0.1, check out the old version: its files are where it left them. `GARMIN_SYNC` and `GARMIN_PERSONAL_API_KEY` in `.env` still work, for a different purpose: see [Garmin](#garmin). `GARMIN_PUSH` and `GARMIN_SYNC_MINUTES` are no longer used; intervals.icu takes that role.
 
 ## Docker
 

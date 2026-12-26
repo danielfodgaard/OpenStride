@@ -311,6 +311,19 @@ def cmd_source(a) -> None:
         out(call("source_log", entry={k: v for k, v in entry.items() if v is not None}))
 
 
+def cmd_garmin(a) -> None:
+    result = call(
+        "garmin_query", query=a.query, target=a.target, day=a.date, start_date=a.start_date, end_date=a.end_date,
+        activity_type=a.type, limit=a.limit, start=a.start,
+    )
+    if a.output:
+        Path(a.output).parent.mkdir(parents=True, exist_ok=True)
+        Path(a.output).write_text(json.dumps(result, indent=1))
+        out(f"Wrote {a.output}.")
+    else:
+        out(result)
+
+
 def cmd_analyse(a) -> None:
     if not a.run and not a.question:
         fail('Usage: openstride analyse "<the question>" [--web], or --run <id> to keep waiting for one.')
@@ -345,7 +358,7 @@ def cmd_migrate(a) -> None:
 
 
 def cmd_doctor(a) -> None:
-    from app import config, providers, workspace
+    from app import config, garmin, providers, workspace
     from app.providers import ProviderError
     from app.runtime import claude_sdk
 
@@ -361,6 +374,7 @@ def cmd_doctor(a) -> None:
                 lines += write_test(provider)
         except ProviderError as error:
             lines.append(f"provider: {provider.name}, NOT working: {error}")
+    lines.append(f"garmin: {garmin.setup_text()}")
     lines.append(f"Anthropic API key: {'set' if os.environ.get('ANTHROPIC_API_KEY') else 'NOT set (ANTHROPIC_API_KEY in .env)'}")
     try:
         import claude_agent_sdk
@@ -476,6 +490,18 @@ def build() -> argparse.ArgumentParser:
     p.add_argument("--note", help="log: anything the athlete said about it")
     p.add_argument("--time", help="log: start time, HH:MM")
     p.set_defaults(handler=cmd_source)
+
+    p = sub.add_parser("garmin", help="read the athlete's Garmin account: sleep, HRV, Body Battery, activities and more")
+    p.add_argument("query", nargs="?", help="what to ask for (default: list the queries)")
+    p.add_argument("target", nargs="?", help="activity, activity-workouts: the Garmin activity id")
+    p.add_argument("--date", help="queries about one day: YYYY-MM-DD, today or yesterday (default today)")
+    p.add_argument("--from", dest="start_date", help="queries over a range: the first day (default a week)")
+    p.add_argument("--to", dest="end_date", help="queries over a range: the last day (default today)")
+    p.add_argument("--type", help="activities: running, cycling, … (`garmin activity-types` lists them)")
+    p.add_argument("--limit", type=int, help="activities: how many (default 20)")
+    p.add_argument("--start", type=int, help="activities: skip this many, for the next page")
+    p.add_argument("-o", "--output", help="write the reply to this file instead of stdout")
+    p.set_defaults(handler=cmd_garmin)
 
     p = sub.add_parser("food", help="the food list: the foods the athlete eats, per 100 g, under the names they use")
     p.add_argument("action", choices=["list", "add", "set", "remove"])
