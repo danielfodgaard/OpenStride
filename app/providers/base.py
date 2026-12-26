@@ -16,7 +16,7 @@ SPORTS = ("run", "ride", "swim", "strength", "walk", "hike", "row", "ski", "othe
 ACTIVITY_FIELDS = (
     "id", "provider", "date", "start_local", "sport", "name", "distance_km", "moving_time_s", "elapsed_time_s",
     "avg_pace", "avg_hr", "max_hr", "avg_cadence_spm", "elevation_gain_m", "calories", "load", "intensity", "rpe",
-    "planned_event_id", "intervals", "partial", "partial_reason", "source",
+    "decoupling", "race", "planned_event_id", "intervals", "partial", "partial_reason", "source",
 )
 WELLNESS_FIELDS = (
     "date", "provider", "fitness", "fatigue", "form", "ramp", "resting_hr", "hrv", "sleep_h", "sleep_score",
@@ -104,7 +104,10 @@ def activity(**fields) -> dict:
     record = {
         "id": "", "provider": "", "date": "", "start_local": "", "sport": "other", "name": "", "distance_km": 0.0,
         "moving_time_s": 0, "elapsed_time_s": 0, "avg_pace": "", "avg_hr": 0, "max_hr": 0, "avg_cadence_spm": 0,
-        "elevation_gain_m": 0.0, "calories": None, "load": None, "intensity": None, "rpe": None, "planned_event_id": "",
+        "elevation_gain_m": 0.0, "calories": None, "load": None, "intensity": None, "rpe": None,
+        "decoupling": None,  # percent the pace fell against heart rate from the first half to the second; None when not known
+        "race": False,  # the athlete or the provider marked it as a race
+        "planned_event_id": "",
         "intervals": [], "partial": False, "partial_reason": "", "source": {},
     }
     unknown = set(fields) - set(record)

@@ -46,6 +46,10 @@ The full reasoning is in [docs/design/agent-first.md](docs/design/agent-first.md
 
 **Every night the plan is looked over.** At 3:00 the newest data is synced and the analyst goes over all of it for a reason to improve the plan: recovery (HRV, resting heart rate, sleep), progress ahead of or behind what the plan expected, patterns nobody asked about. It reports only to the coach. In the morning the coach weighs it against what it knows about you and decides: say nothing, tell you, or draft a change for you to approve.
 
+**The nightly check starts from fixed numbers.** Code measures the same things every day: HRV, resting heart rate and sleep against your own usual range, your pace at one easy heart rate, how much of each quality session's planned work you did and at what pace, drift on long runs, volume and missed sessions. Two questions are answered every night: *which weekly volume have I handled without missed sessions?* and *what came before my five worst quality sessions?* Each answer says how many weeks or sessions it rests on, and says so when that is too few. Ask the coach for any of it.
+
+**The paces follow your fitness.** Training paces come from one race result, and that result grows old. When you run a race or a test, or a run shows more than the plan assumes, the coach drafts new paces for every run ahead and you approve them. When the result behind them is six weeks old it suggests a test. A race pace you set as your goal stays.
+
 **Each day has one overview.** Tap Form to open it: the coach's morning status, what you told the coach on waking and after a workout, the numbers your provider measured (sleep, resting heart rate, HRV, form), and what was planned, done and eaten. A part with nothing in it is left out. Step back a day at a time to look at earlier ones.
 
 **You log food by telling the coach.** "100 grams of the normal oats, a banana and two eggs for breakfast", a photo of a label for a food it has not seen, a photo of a plate when eating out, "same breakfast as yesterday". The coach keeps a short list of the foods you actually eat under the names you use for them, and code adds up the numbers: each meal, the day against targets you agreed with the coach, how much of the total is an estimate, and intake against calories burned (training from the watch, resting calories given by you). Water, alcohol and supplements sit in the same log. The day overview shows it, and the coach reads it when it reviews your training.
@@ -92,15 +96,16 @@ To use it, ask something that needs it: "has my pace at easy heart rate changed 
         │
   the coach             Claude Agent SDK harness: a shell and file tools in the workspace, skills, the openstride CLI
         │      └──── the analyst: a second agent in its own folder, workspace read-only, computes and reports
-  data/workspace/       plan/  proposals/  activities/  wellness/  athlete/  notes/  journal/  nutrition/  reports/   (a git repository)
+  data/workspace/       plan/  proposals/  activities/  wellness/  athlete/  notes/  journal/  nutrition/  metrics/  reports/   (a git repository)
         ▲
   provider              intervals.icu today; a contract any analyzer can implement  ←→  Garmin, Coros, Polar, Suunto, Wahoo
 ```
 
-**Who may write what** is fixed in code, in three tiers:
+**Who may write what** is fixed in code:
 
 | Tier | Paths | Who writes |
 |---|---|---|
+| Derived | `metrics/` | Only the server, computed from the rest |
 | Recorded | `activities/`, `wellness/`, `athlete/profile.yaml` | Only the provider sync |
 | Gated | `plan/` | Only your approval of a proposal |
 | Authored | notes, journal, reviews, settings, the coach's memory, the food list, log and targets | The agent, freely; git keeps every version |
@@ -113,7 +118,7 @@ To use it, ask something that needs it: "has my pace at easy heart rate changed 
 
 ## How I know it works
 
-- **298 automated tests** (`uv run pytest`): the validator (each rule triggered by a mutated plan), the gate (every way to apply without approval), the write boundary and the tool-call check, both providers against the contract (intervals.icu through a fake HTTP transport), the mirror and calendar, the cards, the turn loop driven by a scripted agent, the agent API, the CLI, the triggers, the nutrition arithmetic and commands, the Garmin queries (Garmin's own client over a fake session), the migration and the server.
+- **325 automated tests** (`uv run pytest`): the validator (each rule triggered by a mutated plan), the gate (every way to apply without approval), the write boundary and the tool-call check, both providers against the contract (intervals.icu through a fake HTTP transport), the mirror and calendar, the cards, the turn loop driven by a scripted agent, the agent API, the CLI, the triggers, the daily metrics and the pace updates, the nutrition arithmetic and commands, the Garmin queries (Garmin's own client over a fake session), the migration and the server.
 - **Live runs of the real harness** against the demo workspace, with and without the OS sandbox: a question answered with a card, a plan change drafted as a proposal, a session logged at the provider, the guard rails probed (plan and record read-only, network closed, state unreadable), and an analyst run that computed with a script and filed its report. Those runs found seven bugs that are fixed and now covered by tests.
 - **An offline demo** with no API key: `OPENSTRIDE_DEMO=1 uv run openstride`.
 

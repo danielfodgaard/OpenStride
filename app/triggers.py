@@ -10,7 +10,7 @@ import logging
 import statistics
 from datetime import date, datetime, timedelta
 
-from app import analyst, clock, hub as hub_module, mirror, plan, providers, workspace
+from app import analyst, clock, hub as hub_module, metrics, mirror, paces, plan, providers, workspace
 from app.providers import ProviderError
 
 log = logging.getLogger(__name__)
@@ -72,6 +72,21 @@ def activity_brief(keys: list[str]) -> str:
     )
 
 
+def paces_note(keys: list[str]) -> str:
+    """When one of these runs says the plan's paces no longer fit: what it says, for the brief that announces it."""
+    try:
+        chosen = paces.review()["suggestion"]
+    except Exception:
+        log.exception("The paces could not be reviewed")
+        return ""
+    if not chosen or chosen["key"] not in keys or chosen["rejected_before"]:
+        return ""
+    return (
+        f"\n\nactivities/{chosen['key']}.json also bears on the plan's paces: {chosen['distance_km']:g} km in {chosen['time']} ({chosen['stretch']}) is VDOT {chosen['vdot']:g}, "
+        f"{chosen['direction']} than they assume. Follow the update-paces skill after the review."
+    )
+
+
 def handle_sync(hub, result: dict, settings: dict, announce: bool = True) -> list[str]:
     """After a sync: brief the agent on activities it hasn't been told about. Returns the keys briefed."""
     data = state()
@@ -86,7 +101,7 @@ def handle_sync(hub, result: dict, settings: dict, announce: bool = True) -> lis
     rows = {row["key"]: row for row in mirror.rows()}
     fresh = [key for key in fresh if rows.get(key, {}).get("date", "") >= recent_floor]
     if fresh and settings["triggers"]["new_activity"]:
-        hub.agent.enqueue("brief", activity_brief(fresh), "new_activity")
+        hub.agent.enqueue("brief", activity_brief(fresh) + paces_note(fresh), "new_activity")
     return fresh
 
 
@@ -103,6 +118,7 @@ def sync_now(hub, announce: bool = True) -> dict:
         return {"error": str(error)}
     if state().get("sync_error"):
         remember("sync_error", "")
+    metrics.try_refresh()
     result["briefed"] = handle_sync(hub, result, settings, announce)
     if settings["triggers"]["calendar_drift"] and plan.load() is not None:
         try:
@@ -158,10 +174,12 @@ def due(at: str, default: str, now: datetime) -> bool:
 
 def nightly_context(synced: dict) -> str:
     rows, days = mirror.rows(), mirror.wellness()
+    measured = metrics.try_refresh()
     problem = f"The sync just before this run failed ({synced['error']}), so the newest data may be missing." if synced.get("error") else "The provider was synced just before this run."
     return (
         f"{problem} The newest activity is from {rows[-1]['date'] if rows else 'never'}, the newest wellness day is {days[-1]['date'] if days else 'none'}. "
-        "This run reports to the coach only: it can show no card and draft no change."
+        "This run reports to the coach only: it can show no card and draft no change.\n\n"
+        + (f"The daily metrics, computed by code just now (metrics/, in full):\n{metrics.brief(measured)}" if measured else "The daily metrics could not be computed tonight; metrics/ may be old.")
     )
 
 

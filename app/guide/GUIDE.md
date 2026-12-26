@@ -8,7 +8,7 @@ Everything about the athlete is in this folder, which is a git repository. Read 
 |---|---|---|
 | `plan/plan.json` | The plan: weeks, each with dated sessions. Empty folder when there is no plan yet | Only the athlete's approval of a proposal |
 | `plan/request.json` | What the plan was built from: goal, race, available days, volume | the same |
-| `plan/paces.json` | Reference paces computed from the recent race (VDOT) | the same |
+| `plan/paces.json` | Reference paces computed from the recent race in `request.json` (VDOT). They move when a newer result replaces it, by a proposal like any other | the same |
 | `plan/calendar.json` | Which sessions were sent to the provider's calendar | the server |
 | `proposals/*.json` | Every proposed plan change, with its status: pending, approved, rejected, stale | `openstride plan draft` |
 | `activities/index.jsonl` | One line per activity, oldest first: the fast way to scan a season | the provider sync |
@@ -28,6 +28,7 @@ Everything about the athlete is in this folder, which is a git repository. Read 
 | `journal/YYYY-MM-DD.md` | What you did and concluded that day | you |
 | `journal/weeks/YYYY-Www.md` | The weekly review | you |
 | `journal/legacy/` | Reviews, logbook and chat from before the workspace existed, if any | read-only history |
+| `metrics/` | The daily measures, computed by code from everything above: `summary.json` (the checks, the standing questions, the paces against the record), and the tables behind it, one line each: `runs.jsonl`, `weeks.jsonl`, `days.jsonl` | the server, at every sync and before the nightly check |
 | `reports/<id>/report.md` | The analyst's reports, with their scripts and charts | the server, from the analyst's run |
 | `settings.yaml` | Units, quiet hours, which check-ins are on, models, budget | you, at the athlete's word |
 | `scratch/` | Yours for working files. Not kept in git. The athlete's attachments land in `scratch/uploads/` | you |
@@ -72,8 +73,11 @@ Facts, computed in code:
 - `openstride status [N|this|next|last]`: one week against what was done, each session with its state (done, missed, today, upcoming, skipped, replaced) and the activity it matched. Start here for "how is the week going".
 - `openstride activities [--since DATE] [--sport run]`: the index with each activity's matched session.
 - `openstride paces --race 10k --time 44:00 [--goal-race hm --goal-time 1:30:00]`: VDOT and reference paces.
+- `openstride paces` with no arguments: whether the plan's paces still fit: what they rest on, the newest results in the record, a `suggestion` when one of them says otherwise, and `benchmark_due` when it is time for a test.
+- `openstride metrics [summary|volume|worst|runs|weeks|days] [--since DATE]`: the daily measures, computed now. See "The metrics" below.
 - `openstride dates --race 2027-01-10`: the Mondays of the plan's weeks, the race weekday, days to go.
 - `openstride plan export|validate|diff|draft|history`: as above.
+- `openstride plan repace [--race 5k --time 21:30 --date DATE] -o scratch/draft.json`: writes the draft that rests the plan on a new result: new reference paces, and every run from tomorrow on at the pace for the same effort. Race pace set by a goal time stays. Without a result it uses the one `openstride paces` suggests.
 
 Showing the athlete something (a card in the conversation):
 - `openstride show week [N|this|next|last]`, `show session <id>`, `show activity <key>`, `show activities`, `show plan` (the goal, the phases, the paces and every week as a fold, the current one open), `show report <id>`
@@ -120,6 +124,17 @@ There is no network in the shell: the web is reached only with the web search an
 
 {{GARMIN}}
 
+## The metrics
+
+`metrics/` is derived, always computed whole and always the same way, so two days can be compared. Use these numbers rather than working them out again, and say how many cases they rest on.
+
+- A check is `ok`, `look` (worth a closer look, not a verdict) or `unknown` (too little data; say so).
+- **Usual range** (HRV, resting heart rate, sleep): the 7-day average against the 60 days before those seven, their mean plus and minus 0.75 standard deviations.
+- **Easy pace** (`easy_pace_s`): what an easy, long or unplanned steady run's pace would have been at one fixed heart rate, 65% of heart-rate reserve. Hilly runs and runs without heart rate are left out. Heat is not corrected for.
+- **Quality** (in `runs`): the fastest laps against the planned steps that are faster than easy. `done_pct` is how much of that distance was run at a pace faster than easy, `pace_gap_pct` how much slower (or, below 0, faster) than target, and `delivered_pct` the two together. None when the plan has no such steps or the recording no laps.
+- **Volume handled**: finished weeks of a plan, this one and the ones before it, by kilometres run. A run the athlete chose to skip is not a miss. Runs and all sessions are answered apart, because strength and cross-training often go unrecorded.
+- **Worst sessions**: the up to five with the lowest `delivered_pct`, and what came before each (sleep, HRV, load, days since a hard run, time of day, food where it was logged) against the same for all the others. `separation` runs from -1 to 1. With sixteen things compared, one will often stand out by chance; it is something to try, not a cause.
+
 ## Check-ins the athlete can turn on or off
 
-In `settings.yaml` under `triggers`: `new_activity` (a review when a run arrives), `week_end`, `plan_end`, `calendar_drift`, `morning_brief` with `morning_brief_time`, `wellness_signal`, `block_review`, `nightly_analysis` with `nightly_analysis_time` (the analyst goes over all the data each night and reports to the coach, who hears of it when quiet hours end). `quiet_hours` holds everything but a new activity until morning. `budget.monthly_usd` pauses the check-ins when the month's spend reaches it (0 is no cap). `sync_minutes` is how often the provider is polled. `nutrition.resting_covers_training` is true when the resting calories the athlete gives are the whole day's, so the time spent training is not counted twice in the balance.
+In `settings.yaml` under `triggers`: `new_activity` (a review when a run arrives), `week_end`, `plan_end`, `calendar_drift`, `morning_brief` with `morning_brief_time`, `wellness_signal`, `block_review`, `nightly_analysis` with `nightly_analysis_time` (the metrics are computed, then the analyst goes over all the data each night and reports to the coach, who hears of it when quiet hours end). `quiet_hours` holds everything but a new activity until morning. `budget.monthly_usd` pauses the check-ins when the month's spend reaches it (0 is no cap). `sync_minutes` is how often the provider is polled. `nutrition.resting_covers_training` is true when the resting calories the athlete gives are the whole day's, so the time spent training is not counted twice in the balance.

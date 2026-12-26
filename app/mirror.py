@@ -16,7 +16,7 @@ from app.providers import ProviderError
 FIRST_SYNC_DAYS = 180
 OVERLAP_DAYS = 3  # a watch can upload a run days after it was recorded
 INDEX_FIELDS = ("key", "id", "date", "start_local", "sport", "name", "distance_km", "moving_time_s", "avg_pace", "avg_hr", "load", "rpe", "planned_event_id", "partial")
-SHAPE = "2"  # raised when the neutral activity gains a field, so what is in the sync window is written again with it
+SHAPE = "3"  # raised when the neutral activity gains a field: the next sync then goes as far back as the first one did, and writes it all again
 PUSHED_FIELDS = ("date", "type", "modality", "title", "distance_km", "duration_min", "target_pace", "description", "steps")
 
 
@@ -57,7 +57,12 @@ def find(reference: str) -> dict:
 
 
 def load(reference: str) -> dict:
-    return json.loads((folder() / f"{find(reference)['key']}.json").read_text())
+    return load_file(find(reference)["key"])
+
+
+def load_file(key: str) -> dict:
+    """One activity by the key of a row already read."""
+    return json.loads((folder() / f"{key}.json").read_text())
 
 
 def digest(value) -> str:
@@ -103,7 +108,9 @@ def sync(since: date | None = None, today: date | None = None) -> dict:
     state = sync_state()
     if since is None:
         last = state.get("last_sync_date")
-        since = date.fromisoformat(last) - timedelta(days=OVERLAP_DAYS) if last else today - timedelta(days=FIRST_SYNC_DAYS)
+        first = today - timedelta(days=FIRST_SYNC_DAYS)
+        since = date.fromisoformat(last) - timedelta(days=OVERLAP_DAYS) if last and state.get("shape") == SHAPE else first
+        state["shape"] = SHAPE  # kept only once this sync has gone through
     fetched = provider.activities(since, today)
     result = {"new": [], "updated": [], "removed": [], "wellness_days": 0, "notes": [], "since": since.isoformat()}
     with workspace.lock():

@@ -17,6 +17,8 @@ plan = json.loads((ws / "plan/plan.json").read_text()) if (ws / "plan/plan.json"
 
 One activity in full is `activities/<key>.json`; its recording is fetched with `openstride source streams <key>` and read from the path that prints (`columns`, one list per channel, same length). Fetch recordings only for the activities the question needs. Which planned session an activity counts as: `openstride activities` gives `session_id` per activity.
 
+`metrics/` already has every run, week and day measured one fixed way (`runs.jsonl`, `weeks.jsonl`, `days.jsonl`; `GUIDE.md` says how). Start from it when it holds what the question needs, and go to the recordings for the rest.
+
 ## Method
 
 - State the question as something measurable before computing. "Is my easy pace drifting faster" becomes pace on easy-typed runs over time, and pace at a fixed heart-rate band to separate fitness from effort.

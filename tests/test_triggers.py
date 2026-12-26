@@ -156,7 +156,7 @@ def test_the_monthly_cap_pauses_check_ins_and_says_so_once(queued):
     current = workspace.settings()
     current["budget"]["monthly_usd"] = 5
     (workspace.root() / "settings.yaml").write_text(workspace.dump_yaml(current))
-    hub_module.record_usage(role="coach", turn="t", origin="athlete", model="m", cost_usd=5.2, usage={"input_tokens": 10})
+    hub_module.record_usage(role="coach", turn="t", origin="athlete", model="m", cost_usd=5.2, usage={"input_tokens": 10}, at="2026-11-25T04:00:00+00:00")
     assert hub_module.over_budget()
     assert triggers.tick(hub, WEDNESDAY_NOON) == ["over_budget"] and triggers.tick(hub, WEDNESDAY_NOON) == ["over_budget"]
     assert queued() == []

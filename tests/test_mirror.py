@@ -140,3 +140,12 @@ def test_an_edit_on_the_providers_calendar_is_reported_once(demo_ws):
     found = mirror.drift()
     assert len(found) == 2 and any("was moved" in line for line in found) and any("was removed" in line for line in found)
     assert mirror.drift() == []
+
+
+def test_a_new_field_in_the_shape_brings_the_whole_record_in_again_once(provider, monkeypatch):
+    mirror.sync()
+    assert mirror.sync()["since"] == "2026-11-22"
+    monkeypatch.setattr(mirror, "SHAPE", "next")
+    again = mirror.sync()
+    assert again["since"] == "2026-05-29" and again["new"] == [] and len(again["updated"]) == 15
+    assert mirror.sync()["since"] == "2026-11-22"

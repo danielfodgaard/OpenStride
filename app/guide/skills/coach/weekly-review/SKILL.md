@@ -9,14 +9,14 @@ description: Review a finished week of the plan. Use on a week_end brief or when
 
 `openstride status last` for the week that ended: planned against done, session by session. The reviews in `notes/` for that week's activities. The wellness line for the week (fitness, fatigue, form, resting HR, HRV, sleep). `openstride status this` for what comes next. Your notes, and last week's review in `journal/weeks/`.
 
-For the numbers behind a longer view (several weeks of volume, pace at a given heart rate, load against form), ask the analyst rather than adding by hand.
+For a longer view, `openstride metrics` has the checks and the standing questions, and `openstride metrics weeks` every week side by side. What it doesn't have, ask the analyst rather than adding by hand.
 
 ## Judge
 
 - Did the week do what its phase and focus intended? Count what was done against what was planned, and which sessions mattered most.
 - Missed sessions: the athlete's choice (skipped) is not a miss. A pattern of misses on the same day or of the same kind is worth raising; a single one is not.
 - Load against form: is fatigue where a week like this should leave it? Is anything in wellness drifting the wrong way for more than a day or two?
-- The week ahead: does it still fit, given how this one went?
+- The week ahead: does it still fit, given how this one went and the volume they have handled without missed sessions?
 
 ## Write
 

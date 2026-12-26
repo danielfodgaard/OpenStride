@@ -329,8 +329,15 @@ function day(data, ctx) {
   return box;
 }
 
-const paces = (p) => strip(...[["Easy", p.easy], ["Marathon", p.marathon], ["Threshold", p.threshold], ["Interval", p.interval], ["Repetition", p.repetition], ["Race", p.race_pace]]
-  .filter(([, value]) => value).map(([name, value]) => stat(name, value.replace("/km", ""), "/km")));
+const PACES = [["Easy", "easy"], ["Marathon", "marathon"], ["Threshold", "threshold"], ["Interval", "interval"], ["Repetition", "repetition"], ["Race", "race_pace"]];
+
+function paces(now, before = null) {  // with the paces before, the ones that moved show what they were
+  return strip(...PACES.filter(([, key]) => now[key]).map(([name, key]) => {
+    const item = stat(name, now[key].replace("/km", ""), now[key].includes("-") ? "" : "/km");  // a range has no room for it
+    if (before && before[key] !== now[key]) item.append(el("small", before[key].replace("/km", ""), "struck"));
+    return item;
+  }));
+}
 
 function plan(data, ctx) {
   const box = el("div", null, "card-body");
@@ -400,6 +407,7 @@ function proposal(data, ctx) {
     if (data.plan.summary) box.append(el("p", data.plan.summary));
     box.append(paces(data.plan.paces));
   }
+  if (data.paces) box.append(paces(data.paces.after, data.paces.before));
   for (const warning of data.warnings) box.append(el("p", warning, "notice"));
   const count = data.diff.reduce((n, w) => n + w.entries.length, 0);
   const all = fold(data.kind === "new_plan" ? `All ${data.diff.length} weeks` : `${count} change${count === 1 ? "" : "s"}`);
@@ -409,7 +417,7 @@ function proposal(data, ctx) {
     all.append(el("h4", `Week ${w.week_number}${volumeNote}`));
     for (const entry of w.entries) all.append(diffEntry(entry));
   }
-  box.append(all);
+  if (count) box.append(all);
   if (data.status === "pending") {
     const actions = el("div", null, "actions");
     const approve = el("button", "Approve", "primary");

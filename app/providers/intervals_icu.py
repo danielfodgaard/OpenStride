@@ -260,6 +260,8 @@ class IntervalsIcu:
             load=raw.get("icu_training_load"),
             intensity=raw.get("icu_intensity"),
             rpe=raw.get("icu_rpe") if raw.get("icu_rpe") is not None else raw.get("perceived_exertion"),
+            decoupling=round(raw["decoupling"], 1) if isinstance(raw.get("decoupling"), (int, float)) else None,
+            race=raw.get("race") is True or raw.get("sub_type") == "RACE",
             planned_event_id=str(raw.get("paired_event_id") or ""),
             partial=bool(stub),
             partial_reason=STRAVA_NOTE if stub else "",

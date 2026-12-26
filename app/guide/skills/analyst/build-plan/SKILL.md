@@ -5,7 +5,7 @@ description: Build a training plan from a request and draft it for the athlete's
 
 # Building a plan
 
-The context gives you the request, the paces and what should shape the plan. Read the workspace too: the last months of `activities/index.jsonl` (what volume and intensity they actually handle), `wellness/`, and the old plan's git history if there was one.
+The context gives you the request, the paces and what should shape the plan. Read the workspace too: the last months of `activities/index.jsonl` (what volume and intensity they actually handle; `metrics/summary.json` has `volume_handled`, over earlier plans too), `wellness/`, and the old plan's git history if there was one.
 
 ## The frame, from code
 

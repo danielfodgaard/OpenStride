@@ -299,6 +299,7 @@ def history(limit: int = 50) -> list[dict]:
 
 
 def at_version(commit: str) -> PlanDoc:
+    """The plan as it was in a commit, or in `<commit>~1`, the one before it."""
     return PlanDoc(
         request=SavedRequest.model_validate_json(workspace.show(commit, "plan/request.json")),
         paces=Paces.model_validate_json(workspace.show(commit, "plan/paces.json")),
