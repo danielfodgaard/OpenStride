@@ -173,4 +173,4 @@ def test_clearing_from_the_page_empties_the_stream_and_keeps_the_file(client):
     assert data["cleared"] > events[-1]["id"] and [e["type"] for e in after if e["type"] != "turn"] == ["notice"]
     assert len(hub.stream.history(everything=True)) > len(after)
     assert client.get("/api/card", params={"type": "day"}).json()["is_today"]
-    assert client.get("/api/card", params={"type": "volume"}).status_code == 404  # the app draws no charts of its own
+    assert client.get("/api/card", params={"type": "volume"}).status_code == 404  # gone with the other charts

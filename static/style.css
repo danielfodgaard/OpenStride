@@ -15,6 +15,7 @@
   --route: #15212a;
   --accent: #2456c8; --on-accent: #ffffff; --accent-soft: #e4ebfa;
   --load-atl: #c2691a;
+  --line-fast: #c2691a; --line-slow: #2456c8;
   --good: #1c7a4a; --good-soft: #e0f2e8;
   --warning: #8f5e00; --warning-soft: #fbf0d9;
   --critical: #b3261e; --critical-soft: #fbe6e4;
@@ -32,6 +33,7 @@
     --route: #e5ecef;
     --accent: #6f9bff; --on-accent: #0e1418; --accent-soft: #1e2c47;
     --load-atl: #e0893c;
+    --line-fast: #cc7a2e; --line-slow: #4f82ea;
     --good: #5fc98e; --good-soft: #17322a;
     --warning: #e6b35a; --warning-soft: #362c17;
     --critical: #f28b82; --critical-soft: #3c2022;
@@ -46,6 +48,7 @@
   --route: #e5ecef;
   --accent: #6f9bff; --on-accent: #0e1418; --accent-soft: #1e2c47;
   --load-atl: #e0893c;
+  --line-fast: #cc7a2e; --line-slow: #4f82ea;
   --good: #5fc98e; --good-soft: #17322a;
   --warning: #e6b35a; --warning-soft: #362c17;
   --critical: #f28b82; --critical-soft: #3c2022;
@@ -252,6 +255,26 @@ a.out { justify-self: start; color: var(--accent); }
 /* The nutrition page */
 .meter { display: block; height: 6px; border-radius: 3px; background: var(--accent-soft); overflow: hidden; }
 .meter > span { display: block; height: 100%; border-radius: 3px; background: var(--accent); }
+.chart { display: grid; gap: 6px; min-width: 0; }
+.chart svg { touch-action: pan-y; cursor: crosshair; }
+.chart text { font: 400 12px/1 var(--font-body); fill: var(--ink-3); font-variant-numeric: tabular-nums; }
+.chart .grid { stroke: var(--grid); }
+.chart .crosshair { stroke: var(--ink-3); }
+.chart circle { stroke: var(--panel); stroke-width: 1; }
+.chart circle.dot { fill: var(--ink-3); }
+.chart circle.fast { fill: var(--line-fast); }
+.chart circle.slow { fill: var(--line-slow); }
+.chart .line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.chart .line.fast { stroke: var(--line-fast); }
+.chart .line.slow { stroke: var(--line-slow); }
+.chart-readout { display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 14px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.chart-readout strong { min-width: 84px; }
+.chart-readout b { color: var(--ink); font-weight: 600; }
+.chart-key { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.chart-key i { width: 14px; height: 2px; border-radius: 1px; }
+.chart-key i.dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ink-3); }
+.chart-key i.fast { background: var(--line-fast); }
+.chart-key i.slow { background: var(--line-slow); }
 .row.calories { justify-content: flex-start; }
 .row.calories .row-meta { margin-left: auto; font-variant-numeric: tabular-nums; }
 .row.calories .row-title { font-variant-numeric: tabular-nums; }

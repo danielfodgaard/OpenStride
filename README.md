@@ -46,13 +46,13 @@ The full reasoning is in [docs/design/agent-first.md](docs/design/agent-first.md
 
 **You log food by telling the coach.** "100 grams of the normal oats, a banana and two eggs for breakfast", a photo of a label for a food it has not seen, a photo of a plate when eating out, "same breakfast as yesterday". The coach keeps a short list of the foods you actually eat under the names you use for them, and code adds up the numbers: each meal, the day against targets you agreed with the coach, how much of the total is an estimate, and intake against calories burned (training from the watch, resting calories given by you). Water, alcohol and supplements sit in the same log. The day overview shows it, and the coach reads it when it reviews your training.
 
-**Nutrition has its own page**, next to the plan: today's calories against your daily goal, the goal and how it changed, every week with its days and average, and your weight in weekly averages. The Data drawer shows the food bank: every food the coach has kept, with its numbers per 100 g.
+**Nutrition has its own page**, next to the plan: today's calories against your daily goal, the goal and how it changed, every week with its days and average, and your weight as a chart, each reading with a 5-day and a 10-day exponential average over it, and in weekly averages. The Data drawer shows the food bank: every food the coach has kept, with its numbers per 100 g.
 
 <p>
 <img src="docs/screenshots/nutrition-phone.png" alt="The nutrition page on a phone: today against the daily goal, and each day of the week with its calories" width="270">
 </p>
 
-**The app draws no charts of its own.** Your provider already has them, and better: the activity and day cards show the numbers and link to the provider's page for the pictures.
+**The app draws one chart, your weight.** The rest your provider already has, and better: the activity and day cards show the numbers and link to the provider's page for the pictures.
 
 **You can start the conversation over.** Clear gives the coach one turn to save what matters to its notes and the journal, then empties the page and starts a new session. Nothing in your data is removed, and the earlier conversation stays in the stream file.
 
@@ -109,7 +109,7 @@ To use it, ask something that needs it: "has my pace at easy heart rate changed 
 
 ## How I know it works
 
-- **263 automated tests** (`uv run pytest`): the validator (each rule triggered by a mutated plan), the gate (every way to apply without approval), the write boundary and the tool-call check, both providers against the contract (intervals.icu through a fake HTTP transport), the mirror and calendar, the cards, the turn loop driven by a scripted agent, the agent API, the CLI, the triggers, the nutrition arithmetic and commands, the Garmin queries (Garmin's own client over a fake session), the migration and the server.
+- **265 automated tests** (`uv run pytest`): the validator (each rule triggered by a mutated plan), the gate (every way to apply without approval), the write boundary and the tool-call check, both providers against the contract (intervals.icu through a fake HTTP transport), the mirror and calendar, the cards, the turn loop driven by a scripted agent, the agent API, the CLI, the triggers, the nutrition arithmetic and commands, the Garmin queries (Garmin's own client over a fake session), the migration and the server.
 - **Live runs of the real harness** against the demo workspace, with and without the OS sandbox: a question answered with a card, a plan change drafted as a proposal, a session logged at the provider, the guard rails probed (plan and record read-only, network closed, state unreadable), and an analyst run that computed with a script and filed its report. Those runs found seven bugs that are fixed and now covered by tests.
 - **An offline demo** with no API key: `OPENSTRIDE_DEMO=1 uv run openstride`.
 

@@ -241,3 +241,18 @@ def test_weight_is_shown_in_averages_with_the_change_over_four_weeks_and_since_t
     assert weight["four_weeks"] == {"date": "2026-10-22", "kg": 72.2, "change_kg": -1.0}
     assert weight["start"] == {"date": "2026-10-05", "kg": 73.0, "change_kg": -1.8}
     assert [(week["start_date"], week["kg"], week["change_kg"]) for week in weight["weeks"]] == [("2026-11-23", 71.2, -1.0), ("2026-10-26", 72.2, -0.8), ("2026-10-05", 73.0, None)]
+
+
+def test_each_weight_reading_has_a_5_day_and_a_10_day_exponential_average(ws):
+    path = workspace.root() / "wellness" / "2026-11.jsonl"
+    path.write_text("".join(json.dumps({"date": day, "weight_kg": kg}) + "\n" for day, kg in (("2026-11-20", 72.0), ("2026-11-21", 71.0), ("2026-11-22", None), ("2026-11-25", 73.0))))
+    readings = nutrition.weight_view(TODAY)["readings"]
+    assert [(r["date"], r["kg"]) for r in readings] == [("2026-11-20", 72.0), ("2026-11-21", 71.0), ("2026-11-25", 73.0)]
+    assert [r["ema_5"] for r in readings] == [72.0, 71.82, 72.47]  # 1 - e^(-1/5) = 0.181 of the way after a day, 1 - e^(-4/5) = 0.551 after four
+    assert [r["ema_10"] for r in readings] == [72.0, 71.9, 72.27]
+
+
+def test_the_averages_reach_back_past_what_the_chart_shows(ws):
+    (workspace.root() / "wellness" / "2026-09.jsonl").write_text("".join(json.dumps({"date": day, "weight_kg": kg}) + "\n" for day, kg in (("2026-09-02", 80.0), ("2026-09-03", 70.0))))
+    first = nutrition.weight_view(TODAY)["readings"][0]
+    assert first == {"date": "2026-09-03", "kg": 70.0, "ema_5": 78.19, "ema_10": 79.05}

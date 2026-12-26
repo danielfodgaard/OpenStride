@@ -202,7 +202,7 @@ A wrong fact in the record is fixed at the source, on the provider, and comes ba
 **Showing things** (the only way to put a card in the stream):
 
 - `openstride show week [N|this|next]`, `show session <key>`, `show activity <id>`, `show day [date]`, `show plan`, `show nutrition`
-- `openstride show table --from <file.json>` for ad-hoc analysis: a table from data the agent computed. There is no chart card: the app draws no charts of its own, and the activity and day cards link to the provider's page, which has them
+- `openstride show table --from <file.json>` for ad-hoc analysis: a table from data the agent computed. There is no chart card: the app draws one chart, the weight on the nutrition page, and the activity and day cards link to the provider's page, which has them
 - `openstride ask "Which day suits you?" --options Tue Wed Thu` : a choice card, when a question is better tapped than typed
 
 **Housekeeping**:
@@ -406,7 +406,7 @@ Levers, all settings: the model per role (main, triggers, subagents), effort per
 | `activities.py`, `series.py`, `metrics.py` | Leave the core; they can become the local provider for an athlete who wants no cloud service |
 | `workout_fit.py`, `garmin/*` | Removed; a provider with a calendar delivers workouts. The `.fit` encoder may return as the local provider's download |
 | `memory.py` | Stays as a file convention; git replaces its versioning |
-| `static/` | Rewritten as the stream and the card renderer; there is no chart code: the provider's pages are linked instead |
+| `static/` | Rewritten as the stream and the card renderer; the only chart is the weight (`chart.js`): for the rest the provider's pages are linked |
 | Tests | The fact modules keep theirs. New tests: the gate and the write boundary (every way around them), the card renderer, the provider contract against a fake provider that every real one must also pass, the intervals.icu connector against a recorded API, the analyst sandbox (no write, no network, no secrets), the triggers, and the skills against the demo workspace with a recorded model |
 | The offline demo | Stays, as a demo workspace with a recorded session, and is how the surface is developed without an API key |
 

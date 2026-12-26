@@ -106,7 +106,7 @@ def session_card(id: str = "", **_) -> dict:
 
 
 def provider_link(kind: str, ident: str = "") -> dict | None:
-    """Where the provider shows this itself, with its own charts. OpenStride draws none."""
+    """Where the provider shows this itself, with its own charts. OpenStride draws only the weight."""
     provider = providers.active()
     url = provider.web_url(kind, ident) if provider is not None and hasattr(provider, "web_url") else ""
     return {"url": url, "label": f"Open in {provider.name}"} if url else None

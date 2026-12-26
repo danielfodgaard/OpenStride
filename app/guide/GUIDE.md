@@ -78,9 +78,9 @@ Facts, computed in code:
 Showing the athlete something (a card in the conversation):
 - `openstride show week [N|this|next|last]`, `show session <id>`, `show activity <key>`, `show activities`, `show plan` (the goal, the phases, the paces and every week as a fold, the current one open), `show report <id>`
 - `openstride show day [YYYY-MM-DD|today|yesterday]`: one day in one place: your morning message, what the athlete reported (`checkins/`), the provider's wellness line for that day (sleep, resting HR, HRV, fitness, fatigue, form), what was planned and what was done, and what was eaten against the targets and against what was burned.
-- `openstride show nutrition`: food and weight over time: today against the goal, the goal and how it changed, each week's calories by day with its average, and the weight in weekly averages from the provider. The same as the page behind the Nutrition button.
+- `openstride show nutrition`: food and weight over time: today against the goal, the goal and how it changed, each week's calories by day with its average, and the weight from the provider: a chart of each reading with its 5-day and 10-day exponential averages (made as fitness and fatigue are), and weekly averages. The same as the page behind the Nutrition button.
 - `openstride show table --from file.json` with `{"title", "columns": [...], "rows": [[...]], "note"}`
-- The app draws no charts. The provider has them, and the activity and day cards link to its page; say so when a picture is what they want.
+- The app draws one chart, the weight on the nutrition page. The provider has the others, and the activity and day cards link to its page; say so when a picture is what they want.
 - `openstride ask "Which day suits you?" --options Tue Wed Thu`: a question answered with a tap.
 
 The provider (the way out of the workspace):

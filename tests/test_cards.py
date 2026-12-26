@@ -121,7 +121,7 @@ def test_static_cards_are_checked_so_the_agent_gets_a_usable_error():
     assert table["columns"] == ["Date", "Pace"]
     with pytest.raises(cards.CardError, match="every row as long as columns"):
         cards.build("table", data={"columns": ["a", "b"], "rows": [[1]]})
-    with pytest.raises(cards.CardError, match="no 'chart' card"):  # the app draws no charts of its own
+    with pytest.raises(cards.CardError, match="no 'chart' card"):  # the agent can't have a chart drawn
         cards.build("chart", data={"kind": "line", "x": [1], "series": [{"values": [1]}]})
     with pytest.raises(cards.CardError, match="no 'fitness' card"):  # the day card has those numbers
         cards.build("fitness")

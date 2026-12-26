@@ -6,6 +6,7 @@ balance against what was burned) is added up here, never by the model.
 """
 import difflib
 import json
+import math
 import re
 from datetime import date, timedelta
 from typing import Literal
@@ -394,8 +395,22 @@ def calorie_weeks(today: date) -> list[dict]:
 WEIGHT_WEEKS = 12
 
 
+def moving_average(rows: list[tuple[date, float]], days: int) -> list[float]:
+    """An exponential average the way fitness and fatigue are made: a day moves it by 1 - e^(-1/days) of the distance,
+    and a reading after a gap by as much as the days it stands for. It starts at the first reading."""
+    averages: list[float] = []
+    for i, (day, kg) in enumerate(rows):
+        if i == 0:
+            averages.append(kg)
+            continue
+        gap = (day - rows[i - 1][0]).days
+        averages.append(averages[-1] + (kg - averages[-1]) * (1 - math.exp(-gap / days)))
+    return averages
+
+
 def weight_view(today: date) -> dict | None:
-    """Weight as the provider has it, in seven-day averages, because one morning's figure moves with water and food."""
+    """Weight as the provider has it: each reading with its 5-day and 10-day exponential averages, and seven-day
+    averages for the change over time, because one morning's figure moves with water and food."""
     rows = [(date.fromisoformat(day["date"]), day["weight_kg"]) for day in mirror.wellness(newest=today.isoformat()) if day.get("weight_kg")]
     if not rows:
         return None
@@ -418,7 +433,13 @@ def weight_view(today: date) -> dict | None:
     for start, values in sorted(by_week.items()):
         kg = round(mean(values), 1)
         weeks.append({"start_date": start.isoformat(), "kg": kg, "days": len(values), "change_kg": round(kg - weeks[-1]["kg"], 1) if weeks else None})
+    shown_from = today - timedelta(weeks=WEIGHT_WEEKS)
+    readings = [  # averaged over the whole record, so the first point shown does not start from nothing
+        {"date": day.isoformat(), "kg": kg, "ema_5": round(fast, 2), "ema_10": round(slow, 2)}
+        for (day, kg), fast, slow in zip(rows, moving_average(rows, 5), moving_average(rows, 10)) if day > shown_from
+    ]
     return {
+        "readings": readings,
         "latest": {"date": latest.isoformat(), "kg": round(latest_kg, 1)}, "average_kg": now,
         "four_weeks": since(latest - timedelta(days=34)),
         "start": since(first) if latest - first > timedelta(days=34) else None,

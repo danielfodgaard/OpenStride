@@ -1,5 +1,6 @@
 // Cards: each type is drawn one way, from data the server built. Nothing here computes training facts.
 import { amount, chip, dateText, duration, el, km, table, timeText } from "./format.js";
+import { weightChart } from "./chart.js";
 import { markdown } from "./md.js";
 
 const STATE = {
@@ -30,7 +31,7 @@ function strip(...stats) {
   return box;
 }
 
-// The provider's own page, where the charts are. The app draws none.
+// The provider's own page, where the charts are. The app draws only the weight.
 function outLink(link) {
   if (!link?.url) return null;
   const a = el("a", `${link.label} ↗`, "button quiet out");
@@ -325,13 +326,15 @@ function weight(data, link) {
     data.start ? stat(`Since ${dateText(data.start.date, { ...dayMonth, year: "numeric" })}`, change(data.start.change_kg)) : null,
   );
   facts.classList.add("wide");
-  const parts = [facts, table(["Week from", "Average", "Change"], data.weeks.map((w) => [dateText(w.start_date, dayMonth), `${w.kg.toFixed(1)} kg`, w.change_kg === null ? "" : change(w.change_kg)]), [1, 2])];
+  const parts = [facts];
+  if (data.readings.length > 1) parts.push(weightChart(data.readings), el("p", "The averages are exponential, like fitness and fatigue: the latest days count most.", "muted"));
+  parts.push(table(["Week from", "Average", "Change"], data.weeks.map((w) => [dateText(w.start_date, dayMonth), `${w.kg.toFixed(1)} kg`, w.change_kg === null ? "" : change(w.change_kg)]), [1, 2]));
   const out = outLink(link);
   if (out) parts.push(out);
   return parts;
 }
 
-// Food and weight over time: today against the goal, every week as a fold, and the weight in weekly averages.
+// Food and weight over time: today against the goal, every week as a fold, and the weight as a chart and in weekly averages.
 function nutritionPage(data, ctx) {
   const box = el("div", null, "card-body nutrition");
   box.append(head("Nutrition"));
