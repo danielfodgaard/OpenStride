@@ -82,7 +82,7 @@ Showing the athlete something (a card in the conversation):
 - The app draws no charts. The provider has them, and the activity and day cards link to its page; say so when a picture is what they want.
 - `openstride ask "Which day suits you?" --options Tue Wed Thu`: a question answered with a tap.
 
-The provider (the only way out of the workspace):
+The provider (the way out of the workspace):
 - `openstride source capabilities`: what the connected provider can do. Do not offer what it cannot.
 - `openstride source sync [--since DATE]`: pull new activities and wellness now.
 - `openstride source streams <key>`: fetch one recording; prints the file to read.
@@ -116,6 +116,8 @@ There is no network in the shell, and git is read-only for you: the server commi
 - A recording's columns are `time_s`, `distance_m`, `hr`, `speed_mps`, `cadence`, `altitude_m`, `lat`, `lon`, plus whatever else the provider has, one value per sample.
 
 {{PROVIDER}}
+
+{{GARMIN}}
 
 ## Check-ins the athlete can turn on or off
 

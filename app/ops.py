@@ -6,7 +6,7 @@ the provider, the analyst. None of them writes the plan.
 from datetime import date
 from pathlib import Path
 
-from app import analyst, cards, clock, hub as hub_module, mirror, plan, providers, workspace
+from app import analyst, cards, clock, garmin, hub as hub_module, mirror, plan, providers, workspace
 from app.hub import hub
 from app.providers import ProviderError
 
@@ -92,6 +92,16 @@ def source_streams(role: str, reference: str) -> dict:
         "path": f"activities/{row['key']}.streams.json", "columns": {name: len(values) for name, values in columns.items()},
         "note": "One value per sample in every column. Read it with Python or jq, not by eye.",
     }
+
+
+def garmin_query(role: str, query: str = "", **args) -> dict:
+    """Read the athlete's Garmin account; with no name, what can be asked."""
+    if not query:
+        return {"connected": garmin.connected(), "queries": {key: f"{garmin.ARGUMENTS[q.takes]} {q.about}".strip() for key, q in garmin.QUERIES.items()}}
+    try:
+        return garmin.query(query, **args)
+    except garmin.GarminError as error:
+        raise OpError(str(error)) from error
 
 
 def source_push(role: str, force: bool = False) -> dict:

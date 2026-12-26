@@ -76,7 +76,7 @@ def create() -> FastAPI:
     @app.post("/call/{name}")
     async def call(name: str, body: CallBody, x_openstride_token: str | None = Header(None)) -> dict:
         who = role(x_openstride_token)
-        allowed = {"source_capabilities", "source_check", "source_streams", "reports", "usage"} | COACH_ONLY - {"analyse"}
+        allowed = {"source_capabilities", "source_check", "source_streams", "garmin_query", "reports", "usage"} | COACH_ONLY - {"analyse"}
         if name not in allowed:
             raise HTTPException(404, f"There is no operation {name}.")
         if name in COACH_ONLY and who != "coach":

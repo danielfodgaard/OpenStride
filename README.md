@@ -103,13 +103,13 @@ To use it, ask something that needs it: "has my pace at easy heart rate changed 
 
 ## How I know it works
 
-- **236 automated tests** (`uv run pytest`): the validator (each rule triggered by a mutated plan), the gate (every way to apply without approval), the write boundary and the tool-call check, both providers against the contract (intervals.icu through a fake HTTP transport), the mirror and calendar, the cards, the turn loop driven by a scripted agent, the agent API, the CLI, the triggers, the nutrition arithmetic and commands, the migration and the server.
+- **256 automated tests** (`uv run pytest`): the validator (each rule triggered by a mutated plan), the gate (every way to apply without approval), the write boundary and the tool-call check, both providers against the contract (intervals.icu through a fake HTTP transport), the mirror and calendar, the cards, the turn loop driven by a scripted agent, the agent API, the CLI, the triggers, the nutrition arithmetic and commands, the Garmin queries (Garmin's own client over a fake session), the migration and the server.
 - **Live runs of the real harness** against the demo workspace, with and without the OS sandbox: a question answered with a card, a plan change drafted as a proposal, a session logged at the provider, the guard rails probed (plan and record read-only, network closed, state unreadable), and an analyst run that computed with a script and filed its report. Those runs found seven bugs that are fixed and now covered by tests.
 - **An offline demo** with no API key: `OPENSTRIDE_DEMO=1 uv run openstride`.
 
 **Verified on a real server and account:** the Docker image builds and runs, intervals.icu accepts the key, and a test workout was created on the calendar, read as a structured workout, and removed. The OS sandbox was run inside a container with the real agent, in both its forms.
 
-**Not yet verified:** a full first sync against a long history, the pace targets of a pushed workout on a real watch, that the watch's calories arrive on each activity from intervals.icu, and whether the watch's resting calories cover the time spent training (`nutrition.resting_covers_training` in settings assumes they do). `openstride doctor` checks your own setup in a few lines.
+**Not yet verified:** the Garmin queries against a real account in this version, a full first sync against a long history, the pace targets of a pushed workout on a real watch, that the watch's calories arrive on each activity from intervals.icu, and whether the watch's resting calories cover the time spent training (`nutrition.resting_covers_training` in settings assumes they do). `openstride doctor` checks your own setup in a few lines.
 
 ---
 
@@ -129,6 +129,8 @@ uv run openstride
 Open http://127.0.0.1:8000 and tell your coach about your next race.
 
 **Coming from 0.1:** the first start brings your plan with its versions, the coach's notes, and your reviews and chat into the workspace by itself. Nothing in the old `data/` files is changed or removed. See [docs/SETUP.md](docs/SETUP.md#coming-from-01).
+
+**Garmin, directly (optional):** with `GARMIN_PERSONAL_API_KEY` in `.env` the coach can also query your Garmin account, read-only, for what intervals.icu does not carry. See [docs/SETUP.md](docs/SETUP.md#garmin).
 
 **Phone access, the sandbox, Docker, password and backups:** [docs/SETUP.md](docs/SETUP.md).
 
@@ -153,4 +155,4 @@ There are no measured per-action figures for this version yet. A turn now reads 
 
 ## Licence
 
-MIT, see [LICENSE](LICENSE). The dependencies are under permissive licences compatible with MIT: FastAPI, Pydantic, the Claude Agent SDK, PyYAML and pytest (MIT), uvicorn, httpx and python-dotenv (BSD-3-Clause), python-multipart (Apache-2.0). The optional analyst extra adds pandas, numpy and scipy (BSD-3-Clause) and matplotlib (PSF-based).
+MIT, see [LICENSE](LICENSE). The dependencies are under permissive licences compatible with MIT: FastAPI, Pydantic, the Claude Agent SDK, PyYAML and pytest (MIT), uvicorn, httpx and python-dotenv (BSD-3-Clause), python-multipart and Garmin's Personal API client (Apache-2.0). The optional analyst extra adds pandas, numpy and scipy (BSD-3-Clause) and matplotlib (PSF-based).

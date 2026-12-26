@@ -133,7 +133,7 @@ def bash_problem(policy: Policy, command: str) -> str | None:
             cwd = resolve(arguments[0], cwd)
             continue
         if name in NETWORK:
-            return "There is no network in the workspace. The provider is reached with `openstride source …`, and research with `openstride analyse --web`."
+            return "There is no network in the workspace. The provider is reached with `openstride source …`, Garmin (when connected) with `openstride garmin`, and research with `openstride analyse --web`."
         if name == "git":
             problem = git_problem(tokens)
             if problem:

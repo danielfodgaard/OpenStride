@@ -14,6 +14,7 @@ time.tzset()
 os.environ |= {
     "OPENSTRIDE_PASSWORD": "", "INTERVALS_ICU_API_KEY": "", "OPENSTRIDE_PROVIDER": "demo", "OPENSTRIDE_RUNTIME": "scripted",
     "OPENSTRIDE_NO_AGENT_SPOOL": "1", "OPENSTRIDE_NO_TRIGGERS": "1", "OPENSTRIDE_SANDBOX": "off",
+    "GARMIN_PERSONAL_API_KEY": "", "GARMIN_SYNC": "", "GARMIN_MODE": "",
 }
 os.environ.pop("OPENSTRIDE_DEMO", None)
 
