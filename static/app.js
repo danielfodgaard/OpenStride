@@ -5,7 +5,7 @@ import { markdown } from "./md.js";
 
 const $ = (id) => document.getElementById(id);
 const events = $("events"), live = $("live"), streamBox = $("stream"), peek = $("peek"), drawer = $("drawer");
-const state = { first: null, last: 0, cleared: 0, busy: false, files: [], liveCards: new Map(), source: null, retry: 1000, typing: null };
+const state = { first: null, last: 0, cleared: 0, busy: false, files: [], liveCards: new Map(), source: null, retry: 1000, typing: null, follow: true, scrolled: 0 };
 
 // --- talking to the server ---------------------------------------------------------------------
 async function api(path, options = {}) {
@@ -93,9 +93,27 @@ function nearBottom() {
   return window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 160;
 }
 
-function scrollDown(force = false) {
-  if (force || nearBottom()) requestAnimationFrame(() => window.scrollTo({ top: document.documentElement.scrollHeight }));
+function toEnd() {
+  window.scrollTo({ top: document.documentElement.scrollHeight });
 }
+
+function scrollDown(force = false) {
+  if (!force && !nearBottom()) return;
+  state.follow = true;
+  requestAnimationFrame(toEnd);
+}
+
+// The page opens at the newest message and stays there while the cards above it are still being filled in, or the
+// keyboard comes up. Scrolling up lets go; so does a tap in the stream, or opening a fold would jump away from it.
+history.scrollRestoration = "manual";
+window.addEventListener("scroll", () => {
+  if (nearBottom()) state.follow = true;
+  else if (window.scrollY < state.scrolled) state.follow = false;  // only a move up is the reader's: a card filled in below also leaves the end behind
+  state.scrolled = window.scrollY;
+}, { passive: true });
+events.addEventListener("click", () => { state.follow = false; }, true);
+new ResizeObserver(() => { if (state.follow) toEnd(); }).observe(streamBox);
+window.addEventListener("resize", () => { if (state.follow) toEnd(); });
 
 function addEvent(event, { prepend = false } = {}) {
   if (event.id && !prepend) {
@@ -143,6 +161,7 @@ function emptyState() {
 $("earlier").addEventListener("click", async () => {
   const data = await api(`/api/stream?limit=80&before=${state.first}`);
   const height = document.documentElement.scrollHeight;
+  state.follow = false;
   for (const event of data.events.reverse()) addEvent(event, { prepend: true });
   $("earlier").hidden = !(state.first && state.first > state.cleared + 1) || !data.events.length;
   window.scrollTo({ top: document.documentElement.scrollHeight - height + window.scrollY });
@@ -300,7 +319,7 @@ function tile(label, value, sub, onClick) {
 
 async function loadGlance() {
   let data;
-  try { data = await api("/api/glance"); } catch { return; }
+  try { data = await api("/api/glance?page=2"); } catch { return; }
   const box = $("glance");
   const tiles = [];
   const next = data.next_session, form = data.form;
