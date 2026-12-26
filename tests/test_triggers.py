@@ -4,7 +4,7 @@ from datetime import date, datetime
 
 import pytest
 
-from app import hub as hub_module, mirror, plan, providers, triggers, workspace
+from app import analyst, hub as hub_module, mirror, plan, providers, triggers, workspace
 from app.agent import Agent
 from app.hub import hub
 from app.providers.demo import Demo
@@ -176,3 +176,90 @@ def test_a_calendar_edit_on_the_provider_briefs_the_agent(queued):
     triggers.sync_now(hub)
     origin, text = queued()[-1]
     assert origin == "calendar_drift" and "was removed" in text
+
+
+def nightly(script, *ticks, before=lambda: None):
+    """Run ticks as the server does, on a thread beside the loop, letting an analyst run finish between them."""
+    async def go():
+        hub.bind(asyncio.get_running_loop())
+        hub.runtime = Scripted(script)
+        hub.agent = Agent(hub, hub.runtime)
+        fired = []
+        for now in ticks:
+            fired.append(await asyncio.to_thread(triggers.tick, hub, now))
+            await asyncio.gather(*(task for task in analyst._tasks.values() if not task.done()))
+            before()
+        return fired
+
+    analyst._tasks.clear()
+    return asyncio.run(go())
+
+
+def finding(request):
+    report = request.policy.scratch / "report" / "report.md"
+    yield ("tool", "Write", {"file_path": "report/report.md"}, lambda: report.write_text("# Nightly check: easy pace is ahead\n\n9 s/km.\n"))
+    yield ("say", "Easy pace is 9 s/km ahead of the plan.")
+
+
+THREE, MORNING = datetime(2026, 11, 25, 3, 0), datetime(2026, 11, 25, 7, 5)
+
+
+def test_the_nightly_run_syncs_reports_to_the_coach_and_waits_for_morning(demo_ws):
+    settings(week_end=False, morning_brief=True)
+    synced = mirror.last_synced()
+    heard = []
+    fired = nightly(finding, datetime(2026, 11, 25, 2, 59), THREE, datetime(2026, 11, 25, 3, 1), MORNING, datetime(2026, 11, 25, 7, 31),
+                    before=lambda: heard.append([item.origin for item in hub.agent.pending]))
+    assert fired == [[], ["nightly_analysis"], [], ["nightly_findings"], ["morning_brief"]]
+    assert heard == [[], [], [], ["nightly_analysis"], ["nightly_analysis", "morning_brief"]]
+    assert mirror.last_synced() >= synced and len(hub.runtime.requests) == 1
+    prompt = hub.runtime.requests[0].prompt
+    assert "nightly-check skill" in prompt and "synced just before this run" in prompt and "newest wellness day is 2026-11-2" in prompt
+    brief = hub.agent.pending[0].text
+    assert "nightly-findings skill" in brief and "9 s/km ahead" in brief and "/report.md" in brief
+    report = analyst.reports()[0]
+    assert report["title"] == "Nightly check: easy pace is ahead" and report["id"] in brief
+    assert [path.name for path in (analyst.runs_dir() / report["id"]).iterdir()] == ["run.json"]
+    assert not [e for e in hub.stream.history() if e["type"] in ("message", "card", "proposal")]
+
+
+def test_the_nightly_run_has_the_token_that_can_only_report(demo_ws):
+    settings(week_end=False)
+    roles = []
+    nightly(lambda request: roles.append(hub.role_of(request.token)) or [("say", "Nothing new.")], THREE)
+    assert roles == ["reporter"] and hub.tokens == {}
+
+
+def test_the_nightly_run_still_happens_when_the_sync_fails_and_says_so(demo_ws):
+    class Down(Demo):
+        def activities(self, oldest, newest):
+            raise providers.ProviderError("intervals.icu could not be reached.")
+
+    settings(week_end=False)
+    providers.use(Down())
+    nightly(finding, THREE)
+    assert "could not be reached" in hub.runtime.requests[0].prompt
+
+
+@pytest.mark.parametrize("why", ["off", "no plan", "race over", "too late"])
+def test_no_nightly_run_when_there_is_nothing_to_improve_or_it_is_off(demo_ws, why):
+    settings(week_end=False, plan_end=False, nightly_analysis=why != "off")
+    if why == "no plan":
+        (workspace.root() / "plan" / "plan.json").unlink()
+    at = {"race over": datetime(2027, 1, 11, 3, 0), "too late": datetime(2026, 11, 25, 6, 0)}.get(why, THREE)
+    assert nightly(finding, at) == [[]] and hub.runtime.requests == []
+
+
+def test_a_nightly_run_lost_to_a_restart_is_mentioned_once_and_not_judged(demo_ws):
+    settings(week_end=False)
+    run = analyst.new_run("Nightly check", False, "", nightly=True)
+    triggers.remember("nightly_analysis", {"date": "2026-11-25", "run": run["id"]})
+    assert nightly(finding, MORNING, datetime(2026, 11, 25, 7, 6)) == [[], []]
+    assert hub.agent.pending == []
+    assert len([e for e in hub.stream.history() if e["type"] == "notice" and "did not finish" in e["text"]]) == 1
+
+
+def test_what_the_nightly_run_led_to_does_not_hold_back_the_morning_brief(queued):
+    settings(morning_brief=True, week_end=False)
+    hub.stream.append("message", role="coach", text="You are ahead of the plan.", origin="nightly_analysis")
+    assert triggers.tick(hub, datetime(2026, 11, 25, 7, 45)) == ["morning_brief"]

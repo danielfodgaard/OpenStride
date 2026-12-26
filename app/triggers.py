@@ -10,13 +10,15 @@ import logging
 import statistics
 from datetime import date, datetime, timedelta
 
-from app import clock, hub as hub_module, mirror, plan, providers, workspace
+from app import analyst, clock, hub as hub_module, mirror, plan, providers, workspace
 from app.providers import ProviderError
 
 log = logging.getLogger(__name__)
 TICK_S = 60
 MIN_SYNC_MINUTES = 5
 QUIET_EXEMPT = ("new_activity",)  # a run just done is worth hearing about; the rest waits for morning
+LATE_MINUTES = 180  # how long after its time a daily trigger still fires, when the server was not running then
+NIGHTLY_QUESTION = "Nightly check: is there a reason to change or improve the plan? Follow the nightly-check skill."
 
 
 def state() -> dict:
@@ -52,7 +54,7 @@ def quiet(now: datetime, settings: dict) -> bool:
 def unanswered(hub) -> bool:
     """The last thing in the conversation is something the coach said unprompted."""
     events = [e for e in hub.stream.history(limit=40) if e["type"] == "message"]
-    return bool(events) and events[-1]["role"] == "coach" and events[-1].get("origin") not in ("athlete", "new_activity", "clear_conversation")
+    return bool(events) and events[-1]["role"] == "coach" and events[-1].get("origin") not in ("athlete", "new_activity", "clear_conversation", "nightly_analysis")
 
 
 def activity_brief(keys: list[str]) -> str:
@@ -146,6 +148,53 @@ def wellness_signal(today: date) -> str | None:
     return f"Wellness on {latest['date']}: " + "; ".join(found) + "." if found else None
 
 
+def due(at: str, default: str, now: datetime) -> bool:
+    try:
+        start = minutes(at)
+    except ValueError:
+        start = minutes(default)
+    return start <= now.hour * 60 + now.minute < start + LATE_MINUTES
+
+
+def nightly_context(synced: dict) -> str:
+    rows, days = mirror.rows(), mirror.wellness()
+    problem = f"The sync just before this run failed ({synced['error']}), so the newest data may be missing." if synced.get("error") else "The provider was synced just before this run."
+    return (
+        f"{problem} The newest activity is from {rows[-1]['date'] if rows else 'never'}, the newest wellness day is {days[-1]['date'] if days else 'none'}. "
+        "This run reports to the coach only: it can show no card and draft no change."
+    )
+
+
+def start_nightly(hub, today: date, synced: dict) -> None:
+    """Sync, then put the analyst on everything there is. Remembered first: a night that fails is not tried again every minute."""
+    remember("nightly_analysis", {"date": today.isoformat(), "run": ""})
+    context = nightly_context(synced or sync_now(hub))
+
+    async def begin() -> dict:
+        return analyst.start(hub, NIGHTLY_QUESTION, context=context, nightly=True)
+
+    run = asyncio.run_coroutine_threadsafe(begin(), hub.loop).result(60)
+    remember("nightly_analysis", {"date": today.isoformat(), "run": run["id"]})
+
+
+def deliver_nightly(hub, today: date) -> bool:
+    """Give the coach what the nightly run found, once, when it is done and the night is over."""
+    night = state().get("nightly_analysis") or {}
+    if not night.get("run") or analyst.running(night["run"]):
+        return False
+    remember("nightly_analysis", {"date": night["date"], "run": ""})
+    run = analyst.status(night["run"])
+    if night["date"] < (today - timedelta(days=1)).isoformat():
+        return False  # held back by the budget cap for days: old news
+    if run["state"] != "done":
+        log.warning("The nightly analysis %s did not finish: %s", night["run"], run.get("error") or "it was cut off")
+        hub.stream.append("notice", level="warning", text=f"Last night's analysis did not finish: {run.get('error') or 'it was cut off, most likely by a restart of the server.'}")
+        return False
+    where = f" The report is reports/{run['report']}/report.md." if run["report"] else ""
+    hub.agent.enqueue("brief", f"The analyst's nightly check is done.{where} The athlete has not seen it. Follow the nightly-findings skill.\n\nIts summary:\n{run['summary'] or run['error']}", "nightly_analysis")
+    return True
+
+
 def tick(hub, now: datetime | None = None) -> list[str]:
     """Fire what is due. Returns the triggers fired, for the log and the tests. Blocking."""
     now = now or clock.now()
@@ -165,6 +214,7 @@ def tick(hub, now: datetime | None = None) -> list[str]:
     provider = providers.active()
     sync_every = max(int(settings["sync_minutes"] or 0), 0)
     last = mirror.last_synced()
+    result: dict = {}
     if provider is not None and sync_every and (last is None or (datetime.now(last.tzinfo) - last) >= timedelta(minutes=max(sync_every, MIN_SYNC_MINUTES))):
         result = sync_now(hub)
         if result.get("briefed"):
@@ -173,6 +223,14 @@ def tick(hub, now: datetime | None = None) -> list[str]:
 
     night = quiet(now, settings)
     doc = plan.load()
+    if not night and deliver_nightly(hub, today):  # before the morning brief, so that one can build on it
+        fired.append("nightly_findings")
+        data = state()
+    if on["nightly_analysis"] and provider is not None and doc is not None and doc.request.race_date >= today \
+            and due(on["nightly_analysis_time"], "03:00", now) and (data.get("nightly_analysis") or {}).get("date") != today.isoformat():
+        start_nightly(hub, today, result)
+        fired.append("nightly_analysis")
+        data = state()
     if doc is not None and not night:
         week = week_end_due(doc, today, data) if on["week_end"] else None
         if week is not None:
@@ -194,12 +252,7 @@ def tick(hub, now: datetime | None = None) -> list[str]:
             data = state()
 
     if not night and not unanswered(hub):
-        try:
-            due = minutes(on["morning_brief_time"])
-        except ValueError:
-            due = minutes("07:30")
-        at = now.hour * 60 + now.minute
-        if on["morning_brief"] and due <= at < due + 180 and data.get("morning_brief") != today.isoformat():
+        if on["morning_brief"] and due(on["morning_brief_time"], "07:30", now) and data.get("morning_brief") != today.isoformat():
             remember("morning_brief", today.isoformat())
             hub.agent.enqueue("brief", "Morning. Follow the daily-brief skill.", "morning_brief")
             fired.append("morning_brief")

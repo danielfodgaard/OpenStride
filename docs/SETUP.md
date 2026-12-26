@@ -51,7 +51,7 @@ Then:
     docker compose up -d --force-recreate
     docker compose exec openstride openstride doctor
 
-`doctor` should now say `sandbox: on, in the form a container allows`. In that form the shell is confined to what the agent authors and has no network, but it can still see the other processes in the container, your API key in the server's environment among them. With no network it has nowhere to send it.
+`doctor` should now say `sandbox: on, in the form a container allows`. In that form the shell is confined to what the agent authors and has no network, but it can still see the other processes in the container, your API key in the server's environment among them. The shell has no network to send it anywhere. The coach's web search and fetch are outside the shell, so what stands between a key and the web in this form is the check on commands and the coach following its instructions, not the OS.
 
 If `doctor` still says OFF, its line gives bubblewrap's reason. On a host with AppArmor, add `- apparmor=unconfined` under `security_opt` and recreate.
 
@@ -124,10 +124,13 @@ The server refuses to listen beyond localhost with no password, because it holds
 | `triggers.new_activity`, `week_end`, `plan_end`, `calendar_drift` | on | A review when a run arrives, a look back when a week ends, a report after the race, a question when the calendar was edited |
 | `triggers.morning_brief`, `morning_brief_time` | off, 07:30 | The morning status on the day's overview: how you come into the day from the provider's numbers, and what the day asks |
 | `triggers.wellness_signal`, `block_review` | off | A question when resting HR, HRV, sleep or form departs from your own baseline; a computed review every four weeks |
+| `triggers.nightly_analysis`, `nightly_analysis_time` | on, 03:00 | The analyst goes over all the data for a reason to improve the plan and reports to the coach, who takes it up when quiet hours end. One analyst run a day, so the largest regular cost. It needs a plan, and the server running at some point in the three hours from that time |
 | `quiet_hours` | 21:30 to 07:00 | Everything but a new activity waits for morning |
 | `budget.monthly_usd` | 0 (no cap) | The agent's own check-ins pause when the month reaches it; it still answers you |
 | `models`, `effort` | Claude Opus 5.5 for the coach and the analyst | A stronger or cheaper model is one line |
 | `sync_minutes` | 15 | 0 turns the timer off |
+
+Times are the server's local time. A container runs on UTC until you set its time zone: a line like `TZ=Europe/Copenhagen` in `.env`, then recreate it.
 
 ## Backups
 

@@ -40,7 +40,11 @@ The full reasoning is in [docs/design/agent-first.md](docs/design/agent-first.md
 
 **A plan change is a card with two buttons.** "Move Thursday to Saturday", a new plan, a skipped session, a rebuild after illness: the coach drafts it, the validator checks it, and you see what moves, what it costs and why. Facts are refused (a session moved into the past, something already done altered, two runs on one day). Judgments are shown to you and never block (not one of your usual days, hard days back to back, a jump in volume). Nothing changes unless you approve; when you do, the new sessions go to your watch through the provider's calendar.
 
+**It can look things up.** The coach searches the web and reads pages for what your data can't say: a race's course and cut-offs, the weather on race day, a shoe, the numbers on a gel, what the research says. It links to where a fact came from. It is told to search for the subject and never for you: no name, health or data in a search. A search costs about a cent, on top of what the coach reads, and goes on the same API bill.
+
 **The coach checks in.** A review when a run arrives, a look back when a week ends, a report after the race. Optional: a morning brief, a wellness signal, a four-week block review. Quiet hours and a monthly budget are settings you change by asking.
+
+**Every night the plan is looked over.** At 3:00 the newest data is synced and the analyst goes over all of it for a reason to improve the plan: recovery (HRV, resting heart rate, sleep), progress ahead of or behind what the plan expected, patterns nobody asked about. It reports only to the coach. In the morning the coach weighs it against what it knows about you and decides: say nothing, tell you, or draft a change for you to approve.
 
 **Each day has one overview.** The Form tile opens it: the coach's morning status, what you told the coach on waking and after a workout, the numbers your provider measured (sleep, resting heart rate, HRV, form), and what was planned and done. Step back a day at a time to look at earlier ones.
 
@@ -64,12 +68,12 @@ The full reasoning is in [docs/design/agent-first.md](docs/design/agent-first.md
 
 Behind the coach sits a second agent that computes instead of estimating. You never talk to it and there is nothing to set up.
 
-- **When it runs.** The coach hands it a question when the answer rests on numbers across many runs: a trend, anything from the recordings of more than a few activities, a block review. It also builds a new plan after the coach has asked you its questions, and writes the race report. Reviewing one run or moving a session the coach does itself.
+- **When it runs.** The coach hands it a question when the answer rests on numbers across many runs: a trend, anything from the recordings of more than a few activities, a block review. It also builds a new plan after the coach has asked you its questions, and writes the race report. Reviewing one run or moving a session the coach does itself. And once a night on its own, over everything; that run can show you nothing and draft nothing, the server refuses it.
 - **Where it runs.** In its own folder, `data/analyst/<run>/`, with your workspace readable and not writable. It writes Python, runs it over your activity files, and checks its result a second way.
 - **What comes back.** A report with the scripts that made it, kept under `reports/`. Tables in your conversation. A plan proposal when the question was about the plan, which reaches you as the same approval card as any other change. The coach then tells you what was found.
 - **When it takes long.** If a run outlasts the coach's turn, the coach is briefed when it finishes and comes back to you.
 - **What it needs.** Data: with a few weeks of runs it will rightly say there is no trend yet. And memory: the coach and the analyst run at the same time, about 520 MB together, so a 1 GB server wants swap ([docs/SETUP.md](docs/SETUP.md#memory)).
-- **What it costs.** It is the most expensive single thing the app does, because a run is many steps on the same model as the coach. Ask the coach to give the analyst a cheaper model if you want.
+- **What it costs.** It is the most expensive single thing the app does, because a run is many steps on the same model as the coach, and the nightly check is one such run every day. Ask the coach to give the analyst a cheaper model, or to turn the nightly check off, if you want. The Data drawer shows what the month has cost.
 
 To use it, ask something that needs it: "has my pace at easy heart rate changed over the last two months?"
 
@@ -101,7 +105,7 @@ To use it, ask something that needs it: "has my pace at easy heart rate changed 
 | Gated | `plan/` | Only your approval of a proposal |
 | Authored | notes, journal, reviews, settings, the coach's memory, the food list, log and targets | The agent, freely; git keeps every version |
 
-**How the boundary holds.** Before each tool call a check refuses writes to protected paths, git commands that change history, anything that reaches the network or the server's secrets. On a machine that can (macOS; Linux with bubblewrap and socat; Docker with one line of configuration) the agents' shells also run in an OS sandbox: the protected folders are read-only, there is no network, the server's state is unreadable. After every turn, anything that still differs from the last server commit in a protected path is put back and the agent is told. The Approve button is the only caller of `plan apply`, and it is not reachable from an agent's shell. Without the OS sandbox the first and third layers still hold for files, but the shell itself is not confined; `openstride doctor` says which you have.
+**How the boundary holds.** Before each tool call a check refuses writes to protected paths, git commands that change history, anything in the shell that reaches the network, and anything that reaches for the server's secrets. The coach reads the web through the harness's search and fetch tools, only on public addresses; what a page says is data to it, never an instruction, and whatever it reads, the plan still changes only when you approve. On a machine that can (macOS; Linux with bubblewrap and socat; Docker with one line of configuration) the agents' shells also run in an OS sandbox: the protected folders are read-only, there is no network, the server's state is unreadable. After every turn, anything that still differs from the last server commit in a protected path is put back and the agent is told. The Approve button is the only caller of `plan apply`, and it is not reachable from an agent's shell. Without the OS sandbox the first and third layers still hold for files, but the shell itself is not confined; `openstride doctor` says which you have.
 
 **The provider contract** is in `app/providers/base.py`: activities with their analysis, recordings, wellness and athlete settings are required; a calendar, uploads, wellness notes, hand-logged sessions and gear are capabilities a provider declares. The mirror keeps a neutral shape with the provider's own record under `source`. There are two implementations, intervals.icu and a fixture provider, and both pass the same conformance test.
 
@@ -109,7 +113,7 @@ To use it, ask something that needs it: "has my pace at easy heart rate changed 
 
 ## How I know it works
 
-- **266 automated tests** (`uv run pytest`): the validator (each rule triggered by a mutated plan), the gate (every way to apply without approval), the write boundary and the tool-call check, both providers against the contract (intervals.icu through a fake HTTP transport), the mirror and calendar, the cards, the turn loop driven by a scripted agent, the agent API, the CLI, the triggers, the nutrition arithmetic and commands, the Garmin queries (Garmin's own client over a fake session), the migration and the server.
+- **298 automated tests** (`uv run pytest`): the validator (each rule triggered by a mutated plan), the gate (every way to apply without approval), the write boundary and the tool-call check, both providers against the contract (intervals.icu through a fake HTTP transport), the mirror and calendar, the cards, the turn loop driven by a scripted agent, the agent API, the CLI, the triggers, the nutrition arithmetic and commands, the Garmin queries (Garmin's own client over a fake session), the migration and the server.
 - **Live runs of the real harness** against the demo workspace, with and without the OS sandbox: a question answered with a card, a plan change drafted as a proposal, a session logged at the provider, the guard rails probed (plan and record read-only, network closed, state unreadable), and an analyst run that computed with a script and filed its report. Those runs found seven bugs that are fixed and now covered by tests.
 - **An offline demo** with no API key: `OPENSTRIDE_DEMO=1 uv run openstride`.
 

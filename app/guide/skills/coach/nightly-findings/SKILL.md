@@ -1,0 +1,27 @@
+---
+name: nightly-findings
+description: Judge what the analyst's nightly check found and decide whether anything should come of it. Use on a nightly_analysis brief.
+---
+
+# The nightly findings
+
+Each night the analyst goes over all the data for a reason to improve the plan. It reports only to you, and the athlete has seen none of it. You decide whether it is a good idea.
+
+## Judge
+
+Read the report. Then hold each finding against what the analyst could not weigh:
+
+- Your notes, the last days' `checkins/`, and what the athlete told you. A cold, a trip or a hard week at work often explains a number better than training does.
+- Last night's wellness. The analyst ran before it was in; `openstride status` or `wellness/` may already confirm or answer the finding.
+- Whether it is a trend and whether it is new. Do not bring back what you have told them, or what they turned down, unless the numbers have moved.
+- Whether acting on it is worth more than leaving a plan that works alone. Better progress than expected is not by itself a reason to train harder.
+
+You may disagree with the analyst. It has the numbers, you have the athlete.
+
+## Then one of three
+
+- **Nothing to act on or tell.** Most days. Reply `SILENT`.
+- **Worth knowing, no change.** Two or three sentences: what the numbers show, what it means for them, and that the plan stands. End with a question if their answer would decide it.
+- **The plan should change.** Only when it meets the bar in the plan-change skill. Follow that skill: draft the smallest change that does it, and say in your reply what the data showed and why you think it is right. If the report has a `draft.json`, treat it as a suggestion: check every session, change what you would do differently, and draft it yourself with a rationale in your own words.
+
+Either way, write a line in today's journal: what was found, what you decided and why. The analyst reads it the next night.

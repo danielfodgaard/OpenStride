@@ -4,11 +4,15 @@ File tools are checked exactly. A shell command can't be: it is screened for the
 moves or deletes a file, for git commands that change history, and for anything that reaches the network
 or the server's secrets. What a script does inside the shell is beyond this check; the OS sandbox and the
 check after every turn (workspace.enforce) are what make the boundary hold.
+
+The web is reached with the search and fetch tools, never from the shell, and only on public addresses.
 """
+import ipaddress
 import re
 import shlex
 from dataclasses import dataclass
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from app import workspace
 
@@ -26,6 +30,8 @@ REDIRECT = re.compile(r"(?:\d|&)?>{1,2}\|?\s*(\"[^\"]+\"|'[^']+'|[^\s;|&<>()]+)"
 HARMLESS_TARGETS = ("/dev/null", "/dev/stdout", "/dev/stderr", "&1", "&2")
 # The server's own address. Its approve route is the athlete's; nothing in a shell command needs to name it.
 SERVER = re.compile(r"\blocalhost\b|127\.0\.0\.1|0\.0\.0\.0|\[::1\]|/api/(proposals|messages|turn|sync)", re.I)
+PRIVATE_NAMES = (".localhost", ".local", ".internal", ".lan", ".home", ".home.arpa", ".ts.net")
+SECRETS_REASON = "That reaches for the server's own files or secrets, which are not part of the workspace."
 ENVIRONMENT = re.compile(r"ANTHROPIC|API_KEY|\benviron\b|\bprintenv\b|\bexport\s+-p\b|\bdeclare\s+-x\b|\bcompgen\s+-[ev]", re.I)
 TIER_REASON = {
     "gated": "plan/ changes only when the athlete approves a proposal. Write the new weeks to a file in scratch/ and run `openstride plan draft --from <file>`.",
@@ -113,9 +119,9 @@ def bash_problem(policy: Policy, command: str) -> str | None:
     lowered = command.lower()
     for fragment in policy.secrets:
         if fragment and fragment.lower() in lowered:
-            return "That reaches for the server's own files or secrets, which are not part of the workspace."
+            return SECRETS_REASON
     if re.search(r"(^|[\s/\"'=])\.env(\b|$)", command) or "/proc/" in command or ENVIRONMENT.search(command):
-        return "That reaches for the server's own files or secrets, which are not part of the workspace."
+        return SECRETS_REASON
     if SERVER.search(command):
         return "The server is reached only through the `openstride` command. Approving a plan is the athlete's, on the card."
     cwd = policy.cwd
@@ -123,17 +129,17 @@ def bash_problem(policy: Policy, command: str) -> str | None:
         tokens = bare(words(segment))
         if not tokens:
             if Path((words(segment) or ["x"])[0]).name in ("env", "set"):  # a bare `env` or `set` prints the environment
-                return "That reaches for the server's own files or secrets, which are not part of the workspace."
+                return SECRETS_REASON
             continue
         if tokens == ["set"]:
-            return "That reaches for the server's own files or secrets, which are not part of the workspace."
+            return SECRETS_REASON
         name = Path(tokens[0]).name
         arguments = [t for t in tokens[1:] if not t.startswith("-")]
         if name == "cd" and arguments:
             cwd = resolve(arguments[0], cwd)
             continue
         if name in NETWORK:
-            return "There is no network in the workspace. The provider is reached with `openstride source …`, Garmin (when connected) with `openstride garmin`, and research with `openstride analyse --web`."
+            return "There is no network in the workspace. The provider is reached with `openstride source …`, Garmin (when connected) with `openstride garmin`, and the web with your web search and fetch tools, when this run has them."
         if name == "git":
             problem = git_problem(tokens)
             if problem:
@@ -162,6 +168,35 @@ def bash_problem(policy: Policy, command: str) -> str | None:
     return None
 
 
+def public_address(url: str) -> bool:
+    """Whether a URL names a site on the public web, not this machine or the network it is on."""
+    try:
+        parts = urlsplit(url.strip() if "://" in url else f"https://{url.strip()}")
+        host = (parts.hostname or "").rstrip(".").lower()
+    except ValueError:
+        return False
+    if parts.scheme not in ("http", "https") or parts.username is not None:
+        return False
+    try:
+        return ipaddress.ip_address(host).is_global
+    except ValueError:
+        pass
+    last = host.rpartition(".")[2]
+    # A name with no dot is a machine on this network; a last part that is a number is an IP address in disguise (127.1).
+    return "." in host and not host.endswith(PRIVATE_NAMES) and not re.fullmatch(r"\d+|0x[0-9a-f]*", last)
+
+
+def web_problem(policy: Policy, tool: str, tool_input: dict) -> str | None:
+    if not policy.web:
+        return "This run has no web access. If the question needs it, say so in your report."
+    sent = " ".join(str(value) for value in tool_input.values()).lower()
+    if any(fragment and fragment.lower() in sent for fragment in policy.secrets):
+        return SECRETS_REASON
+    if tool == "WebFetch" and not public_address(str(tool_input.get("url") or "")):
+        return "Only pages on the public web can be fetched, not this machine or its network. The server is reached through the `openstride` command."
+    return None
+
+
 def check(policy: Policy, tool: str, tool_input: dict) -> str | None:
     """The reason to refuse this tool call, or None to let it run."""
     if tool in ("Write", "Edit", "MultiEdit", "NotebookEdit"):
@@ -173,7 +208,7 @@ def check(policy: Policy, tool: str, tool_input: dict) -> str | None:
     if tool == "Bash":
         return bash_problem(policy, str(tool_input.get("command") or ""))
     if tool in ("WebSearch", "WebFetch"):
-        return None if policy.web else "This run has no web access. Research needs `openstride analyse --web`."
+        return web_problem(policy, tool, tool_input)
     if tool in ("Skill", "TodoWrite", "Agent", "Task"):
         return None
     return f"The {tool} tool is not part of this workspace."

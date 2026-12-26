@@ -12,6 +12,25 @@ def request(ws, **changes) -> TurnRequest:
     return TurnRequest(prompt="hi", system_prompt="s", policy=coach_policy(), token="tok", env={"OPENSTRIDE_SPOOL": "/tmp/spool"}, **changes)
 
 
+def started_with(turn: TurnRequest, monkeypatch):
+    """The options the harness is given for a turn, without starting it."""
+    import claude_agent_sdk
+
+    given = []
+
+    async def query(prompt, options):
+        given.append(options)
+        return
+        yield
+
+    async def events():
+        return [event async for event in claude_sdk.ClaudeSdk().run(turn)]
+
+    monkeypatch.setattr(claude_agent_sdk, "query", query)
+    assert run(events())[-1][0] == "result"
+    return given[0]
+
+
 def test_the_shell_gets_no_secrets_and_knows_where_the_workspace_is(ws, monkeypatch):
     monkeypatch.setenv("INTERVALS_ICU_API_KEY", "real-key")
     monkeypatch.setenv("OPENSTRIDE_PASSWORD", "hunter2")
@@ -95,18 +114,18 @@ def test_the_prompts_are_whole(ws):
 
 def test_a_photo_the_agent_reads_is_not_cut_off_by_the_sdk_s_buffer(ws, monkeypatch):
     """The harness hands a photo back as one message, and the SDK ends the turn when a message is over its buffer."""
-    import claude_agent_sdk
+    assert started_with(request(ws), monkeypatch).max_buffer_size > 1_000_000_000
 
-    given = []
 
-    async def query(prompt, options):
-        given.append(options)
-        return
-        yield
+def test_the_coach_can_search_the_web_and_the_analyst_only_when_asked(ws, monkeypatch, tmp_path):
+    web = {"WebSearch", "WebFetch"}
+    coach = started_with(request(ws), monkeypatch)
+    assert web <= set(coach.tools) and web <= set(coach.allowed_tools)
+    policy = replace(coach_policy(), role="analyst", cwd=tmp_path, scratch=tmp_path, web=False)
+    assert not web & set(started_with(replace(request(ws), policy=policy), monkeypatch).tools)
+    assert web <= set(started_with(replace(request(ws), policy=replace(policy, web=True)), monkeypatch).tools)
 
-    async def turn():
-        return [event async for event in claude_sdk.ClaudeSdk().run(request(ws))]
 
-    monkeypatch.setattr(claude_agent_sdk, "query", query)
-    assert run(turn())[-1][0] == "result"
-    assert given[0].max_buffer_size > 1_000_000_000
+def test_the_coach_is_told_that_the_web_is_data_and_to_keep_the_athlete_out_of_a_search(ws):
+    coach = " ".join(system_prompt("coach").split())
+    assert "every web page and search result" in coach and "Search for the subject, not the athlete" in coach

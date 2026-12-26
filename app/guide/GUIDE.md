@@ -103,12 +103,12 @@ Nutrition (the nutrition skill says when to use which; every total is added up b
 - `openstride nutrition day [YYYY-MM-DD|today|yesterday]`: the day added up: meals, totals against the targets, the estimated share, calories burned (training from the watch, resting from the athlete) and the balance. There is a balance only on a day with a resting figure.
 
 The analyst and housekeeping:
-- `openstride analyse "<question>" [--context "…"] [--web]`: hands a question to the analyst, who computes over the data in a sandbox and returns a summary and a report. It can take minutes: run it with a long timeout (up to 10 minutes); if it is still running, end your turn and you are briefed when it is done. Use it for trends across many runs, anything from the recordings of more than a few activities, a plan from scratch, a block review, research that needs the web.
+- `openstride analyse "<question>" [--context "…"] [--web]`: hands a question to the analyst, who computes over the data in a sandbox and returns a summary and a report. It can take minutes: run it with a long timeout (up to 10 minutes); if it is still running, end your turn and you are briefed when it is done. Use it for trends across many runs, anything from the recordings of more than a few activities, a plan from scratch, a block review, research across many web pages (`--web` lets that run search and read them).
 - `openstride reports`, `openstride usage`
 - `openstride settings get [key]`, `openstride settings set triggers.morning_brief true`
 - `openstride commit -m "…"`: names this turn's commit. `openstride restore <path> --from <commit>` puts back a file you authored.
 
-There is no network in the shell, and git is read-only for you: the server commits your changes when your turn ends.
+There is no network in the shell: the web is reached only with the web search and fetch tools, which the coach always has and an analyst run has when it was started with `--web`. Git is read-only for you: the server commits your changes when your turn ends.
 
 ## Reading the record
 
@@ -122,4 +122,4 @@ There is no network in the shell, and git is read-only for you: the server commi
 
 ## Check-ins the athlete can turn on or off
 
-In `settings.yaml` under `triggers`: `new_activity` (a review when a run arrives), `week_end`, `plan_end`, `calendar_drift`, `morning_brief` with `morning_brief_time`, `wellness_signal`, `block_review`. `quiet_hours` holds everything but a new activity until morning. `budget.monthly_usd` pauses the check-ins when the month's spend reaches it (0 is no cap). `sync_minutes` is how often the provider is polled. `nutrition.resting_covers_training` is true when the resting calories the athlete gives are the whole day's, so the time spent training is not counted twice in the balance.
+In `settings.yaml` under `triggers`: `new_activity` (a review when a run arrives), `week_end`, `plan_end`, `calendar_drift`, `morning_brief` with `morning_brief_time`, `wellness_signal`, `block_review`, `nightly_analysis` with `nightly_analysis_time` (the analyst goes over all the data each night and reports to the coach, who hears of it when quiet hours end). `quiet_hours` holds everything but a new activity until morning. `budget.monthly_usd` pauses the check-ins when the month's spend reaches it (0 is no cap). `sync_minutes` is how often the provider is polled. `nutrition.resting_covers_training` is true when the resting calories the athlete gives are the whole day's, so the time spent training is not counted twice in the balance.

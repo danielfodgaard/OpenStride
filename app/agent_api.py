@@ -12,6 +12,7 @@ from pydantic import BaseModel
 from app import analyst, ops
 from app.hub import hub
 
+REPORTER = "reporter"  # an analyst whose run reports to the coach and to nobody else (the nightly check)
 COACH_ONLY = {"source_upload", "source_wellness", "source_log", "source_push", "source_sync", "commit", "restore", "analyse"}
 
 
@@ -53,6 +54,13 @@ def create() -> FastAPI:
             raise HTTPException(401, "This command runs inside an agent's turn. Outside one, use the app.")
         return found
 
+    def speaker(token: str | None) -> str:
+        """The caller's role, when it may put something in front of the athlete."""
+        found = role(token)
+        if found == REPORTER:
+            raise ops.OpError("This run reports to the coach only. Put the table, the question or the suggested change in your report; the coach decides what comes of it.")
+        return found
+
     @app.exception_handler(ops.OpError)
     async def op_error(request: Request, error: ops.OpError):
         return JSONResponse({"error": str(error), "problems": error.problems}, status_code=422)
@@ -63,15 +71,15 @@ def create() -> FastAPI:
 
     @app.post("/show")
     def show(body: ShowBody, x_openstride_token: str | None = Header(None)) -> dict:
-        return ops.show(role(x_openstride_token), body.card, body.args, body.data)
+        return ops.show(speaker(x_openstride_token), body.card, body.args, body.data)
 
     @app.post("/ask")
     def ask(body: AskBody, x_openstride_token: str | None = Header(None)) -> dict:
-        return ops.ask(role(x_openstride_token), body.question, body.options)
+        return ops.ask(speaker(x_openstride_token), body.question, body.options)
 
     @app.post("/plan/draft")
     def draft(body: DraftBody, x_openstride_token: str | None = Header(None)) -> dict:
-        return ops.draft(role(x_openstride_token), body.payload, body.new)
+        return ops.draft(speaker(x_openstride_token), body.payload, body.new)
 
     @app.post("/call/{name}")
     async def call(name: str, body: CallBody, x_openstride_token: str | None = Header(None)) -> dict:

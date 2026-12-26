@@ -77,6 +77,19 @@ def test_the_analyst_reads_and_reports_but_the_coach_acts(api):
     assert api.post("/call/save_upload", json={}, headers=as_role("coach")).status_code == 404
 
 
+def test_the_nightly_run_reads_but_puts_nothing_in_front_of_the_athlete(api):
+    reporter = as_role("reporter")
+    key = json.loads((workspace.root() / "activities" / "index.jsonl").read_text().splitlines()[0])["key"]
+    assert api.post("/call/source_streams", json={"args": {"reference": key}}, headers=reporter).status_code == 200
+    before = len(hub.stream.history())
+    for path, body in (("/show", {"card": "week"}), ("/ask", {"question": "Tired?", "options": ["Yes", "No"]}), ("/plan/draft", {"payload": week_draft(5)})):
+        refused = api.post(path, json=body, headers=reporter)
+        assert refused.status_code == 422 and "reports to the coach only" in refused.json()["error"]
+    assert api.post("/call/source_sync", json={}, headers=reporter).status_code == 422
+    assert api.post("/analyse", json={"question": "x"}, headers=reporter).status_code == 422
+    assert len(hub.stream.history()) == before and not list((workspace.root() / "proposals").glob("*.json"))
+
+
 def test_the_coach_logs_a_session_and_a_wellness_note_at_the_provider(api):
     coach = as_role("coach")
     logged = api.post("/call/source_log", json={"args": {"entry": {"sport": "strength", "minutes": 30, "rpe": 6, "title": "Gym"}}}, headers=coach).json()
