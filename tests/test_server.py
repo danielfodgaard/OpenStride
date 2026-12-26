@@ -156,6 +156,26 @@ def test_with_a_password_nothing_is_served_without_logging_in(demo_ws, monkeypat
         assert client.get("/api/glance").status_code == 200
 
 
+def test_a_browser_never_mixes_two_versions_of_the_page(client):
+    """After an update a cached app.js ran with a new server, and the Plan and Nutrition buttons were gone."""
+    import re
+
+    from app import server
+
+    index = client.get("/")
+    assert index.headers["cache-control"] == "no-cache" and 'id="nutrition-button"' in index.text
+    for name in ("app.js", "style.css"):
+        address = re.search(rf'"(/build/[0-9a-f]+/{re.escape(name)})"', index.text).group(1)
+        assert server.BUILD in address and client.get(address).text == (server.STATIC_DIR / name).read_text()
+        assert client.get(address).headers["cache-control"] == "no-cache"
+    assert client.get(f"/build/{server.BUILD}/format.js").status_code == 200  # what app.js imports as ./format.js
+    assert f"/build/{server.BUILD}/style.css" in client.get("/login").text
+    again = client.get("/app.js", headers={"if-none-match": client.get("/app.js").headers["etag"]})
+    assert again.status_code == 304 and again.headers["cache-control"] == "no-cache"
+    assert client.get("/api/glance").headers["clear-site-data"] == '"cache"'
+    assert "clear-site-data" not in client.get("/api/glance?page=2").headers
+
+
 def test_the_server_refuses_to_listen_openly_without_a_password(monkeypatch):
     monkeypatch.setenv("OPENSTRIDE_HOST", "0.0.0.0")
     config.reload()

@@ -22,9 +22,9 @@ from datetime import date
 from pathlib import Path
 from typing import BinaryIO
 
-from fastapi import FastAPI, Form, HTTPException, Request
+from fastapi import FastAPI, Form, HTTPException, Request, Response
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, StreamingResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from starlette.background import BackgroundTask
@@ -38,6 +38,10 @@ from app.runtime import claude_sdk
 
 APP_VERSION = "0.2.0"
 STATIC_DIR = Path(__file__).parent.parent / "static"
+# Which version of the page this is, from its files. It is part of their address, so a browser that kept
+# an older version can't mix the two: the modules import each other by relative path, inside the same address.
+BUILD = hashlib.sha256(b"".join(path.read_bytes() for path in sorted(STATIC_DIR.glob("*.*")))).hexdigest()[:12]
+FRESH = {"Cache-Control": "no-cache"}  # keep it, but ask each time whether it changed
 SESSION_COOKIE = "openstride_session"
 SESSION_SECONDS = 30 * 24 * 3600
 WRONG_PASSWORD_DELAY_S = 1
@@ -103,6 +107,28 @@ logsafe.install()
 app = FastAPI(title="OpenStride", lifespan=lifespan)
 
 
+# --- the page ----------------------------------------------------------------------------------
+class PageFiles(StaticFiles):
+    def file_response(self, *args, **kwargs) -> Response:
+        response = super().file_response(*args, **kwargs)
+        response.headers.update(FRESH)
+        return response
+
+
+def page(name: str) -> HTMLResponse:
+    html = (STATIC_DIR / name).read_text()
+    for reference in ('href="style.css"', 'src="app.js"'):
+        attribute, file = reference.split('"')[:2]
+        html = html.replace(reference, f'{attribute}"/build/{BUILD}/{file}"')
+    return HTMLResponse(html, headers=FRESH)
+
+
+@app.get("/", include_in_schema=False)
+@app.get("/index.html", include_in_schema=False)
+def index_page() -> HTMLResponse:
+    return page("index.html")
+
+
 # --- login -------------------------------------------------------------------------------------
 def session_secret() -> bytes:
     path = workspace.state() / "secrets" / "session_secret"
@@ -154,8 +180,8 @@ async def require_login(request: Request, call_next):
 
 
 @app.get("/login", include_in_schema=False)
-def login_page() -> FileResponse:
-    return FileResponse(STATIC_DIR / "login.html")
+def login_page() -> HTMLResponse:
+    return page("login.html")
 
 
 @app.post("/login", include_in_schema=False)
@@ -300,7 +326,11 @@ async def clear_conversation() -> dict:
 
 
 @app.get("/api/glance")
-def glance() -> dict:
+def glance(response: Response, page: int = 1) -> dict:
+    if page < 2:
+        # A page from before BUILD, out of the browser's cache, which can't read this answer. Have the browser
+        # drop its cache, so the next time the app is opened it gets today's. Can go once every device has.
+        response.headers["Clear-Site-Data"] = '"cache"'
     return cards.glance()
 
 
@@ -465,5 +495,6 @@ def backup() -> FileResponse:
     return FileResponse(path, filename=path.name, background=BackgroundTask(shutil.rmtree, folder))
 
 
-# Mounted last so it never shadows API routes; html=True serves index.html at /.
-app.mount("/", StaticFiles(directory=STATIC_DIR, html=True))
+# Mounted last so they never shadow the routes above.
+app.mount(f"/build/{BUILD}", PageFiles(directory=STATIC_DIR))
+app.mount("/", PageFiles(directory=STATIC_DIR))
