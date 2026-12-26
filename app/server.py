@@ -396,7 +396,7 @@ async def reject(proposal_id: str, body: RejectBody) -> dict:
     return {"status": proposal.status}
 
 
-# --- the data drawer: read-only, for trust -----------------------------------------------------
+# --- the data page: read-only, for trust -------------------------------------------------------
 HIDDEN = (".git", "scratch", ".claude")
 
 

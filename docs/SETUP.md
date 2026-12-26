@@ -14,7 +14,7 @@ OpenStride does not read your watch. A provider does, analyses the recordings, a
        INTERVALS_ICU_ATHLETE_ID=i123456
 
 4. Check it: `uv run openstride doctor`. It says who you are connected as. `uv run openstride doctor --write` also creates one test workout a year from now on your calendar, reports whether intervals.icu read it as a structured workout, and removes it.
-5. Start OpenStride. The first sync brings the last 180 days; after that it polls every 15 minutes (`sync_minutes` in settings) and on **Sync now** in the Data drawer. For more history, ask your coach to sync from an earlier date.
+5. Start OpenStride. The first sync brings the last 180 days; after that it polls every 15 minutes (`sync_minutes` in settings) and on **Sync now** in the Data page. For more history, ask your coach to sync from an earlier date.
 
 **What flows where.** Activities, their analysis, wellness and your zones come in and are kept under `data/workspace/activities/`, `wellness/` and `athlete/profile.yaml`. When you approve a plan change, the sessions still ahead go out to your intervals.icu calendar as structured workouts, and intervals.icu sends them to your watch if you turned that on there. A session with no recording that you tell your coach about is logged on intervals.icu as a manual activity; how you feel is written to its wellness page.
 
@@ -35,7 +35,7 @@ The agent has a shell. Three things keep it inside the lines: a check before eac
 | Docker | One line in a `compose.override.yaml`; see below |
 | Windows | Run under WSL |
 
-`uv run openstride doctor` says whether it is on and, when it is not, why. The Data drawer shows it too. With it on, the agent's shell can write only what the agent authors, cannot read the server's state or `.env`, and has no network. With it off, a script the agent runs in its shell is not confined by the OS: the plan and the record are still restored after the turn if touched, and commands that name the server, the environment or the network are refused, but a script written to get around that could reach your API key in the shell's environment, the network, and the server's own approve route. A model following its instructions does none of this; the sandbox is what makes it impossible rather than unlikely.
+`uv run openstride doctor` says whether it is on and, when it is not, why. The Data page shows it too. With it on, the agent's shell can write only what the agent authors, cannot read the server's state or `.env`, and has no network. With it off, a script the agent runs in its shell is not confined by the OS: the plan and the record are still restored after the turn if touched, and commands that name the server, the environment or the network are refused, but a script written to get around that could reach your API key in the shell's environment, the network, and the server's own approve route. A model following its instructions does none of this; the sandbox is what makes it impossible rather than unlikely.
 
 ### In Docker
 
@@ -134,7 +134,7 @@ Times are the server's local time. A container runs on UTC until you set its tim
 
 ## Backups
 
-`GET /api/backup`, or **Download backup** in the Data drawer, gives `openstride-backup-<date>.zip`: the data folder without secrets, locks and the analyst's scratch folders. `scripts/backup.sh <folder>` writes the same zip and is safe while the server runs. For a daily backup at 03:00, in `crontab -e`:
+`GET /api/backup`, or **Download backup** in the Data page, gives `openstride-backup-<date>.zip`: the data folder without secrets, locks and the analyst's scratch folders. `scripts/backup.sh <folder>` writes the same zip and is safe while the server runs. For a daily backup at 03:00, in `crontab -e`:
 
     0 3 * * * PATH=$HOME/.local/bin:$PATH /path/to/OpenStride/scripts/backup.sh $HOME/openstride-backups
 

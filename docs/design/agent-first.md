@@ -302,11 +302,11 @@ One screen. The current five tabs, the forms and the menus go.
 
 **The input** is one text box, with the phone keyboard's dictation for voice, a file drop for a .fit the watch did not upload, and a photo drop for a race bib or a screenshot of a workout the athlete wants copied.
 
-**What the athlete can still do without the agent:** approve or reject a proposal, read cards, scroll the stream, open the plan and the nutrition page, and open a *Data* drawer that shows the food bank and lists the workspace files read-only, with the git log. The drawer is for trust and debugging. It is not navigation.
+**What the athlete can still do without the agent:** approve or reject a proposal, read cards, scroll the stream, open the plan and the nutrition page, and open a *Data* page that shows the food bank and lists the workspace files read-only, with the git log. The page is for trust and debugging. It is not navigation.
 
 **Offline:** not supported. The page needs the server; `static/sw.js` only retires the service worker earlier versions installed.
 
-**Phone first.** A conversation with cards is a better phone interface than today's tables. The laptop gets the same screen, wider, with the Data drawer open beside the stream.
+**Phone first.** A conversation with cards is a better phone interface than today's tables. The laptop gets the same screen, wider.
 
 ## Providers: OpenStride as a framework
 
@@ -419,7 +419,7 @@ Each phase ships on its own and leaves the current app working until the last on
 2. **The workspace and the CLI.** `data/` becomes a git repository with the layout above; the CLI exposes the fact modules and the gated `plan draft`/`plan apply`. Nothing user-facing changes yet; the current routes call the CLI.
 3. **The interface agent behind the Coach tab.** The harness replaces `chat.py`, with the guide, the hooks, the write boundary and the first skills (`review-run`). The approval card appears under the coach's replies, as proposals do today. The rest of the app is still there for anything the agent does not yet do well, which is how the skills get tuned.
 4. **The analyst.** The sandbox, `openstride analyse`, the `analyst` skill, and `new-plan` as its first job, replacing `generator.py`. Then the weekly review's numbers.
-5. **The stream.** The new surface replaces the tabs: glance header, stream, cards, input, Data drawer. The old pages are removed as each becomes a card.
+5. **The stream.** The new surface replaces the tabs: glance header, stream, cards, input, Data page. The old pages are removed as each becomes a card.
 6. **Triggers.** New activity, week end, plan end first; the block review, the morning brief and wellness signals once the first three feel right.
 7. **Harden.** The container split with the read-only mounts, the budget cap, the hosted-version questions.
 
