@@ -64,7 +64,7 @@ The current split, "the LLM coaches, code handles facts", survives, with two ame
 ```
   phone / laptop (PWA)
   ┌──────────────────────────────────────────────┐
-  │  glance header: today, form, next session    │
+  │  glance header: next session, form           │
   │  the stream: messages ⇄ cards ⇄ approvals    │
   │  one input box                               │
   └──────────────┬───────────────────────────────┘
@@ -292,7 +292,7 @@ The interface agent reads the summary, tells the athlete what was found in its o
 
 One screen. The current five tabs, the forms and the menus go.
 
-**The glance header** stays visible at the top: today's session (or "rest"), the form number from intervals.icu, the next hard session and the days to the race. It is the one thing the athlete reads without asking, and it works offline from the last cached state. Tapping anything in it is the same as asking about it.
+**The glance header** stays visible at the top: the next session still to do, the form number from intervals.icu, and a proposal when one waits. The week and the race are in the plan, one tap away. It is the one thing the athlete reads without asking, and it works offline from the last cached state. Tapping anything in it is the same as asking about it.
 
 **The stream** is the conversation, newest at the bottom, with three kinds of entries:
 

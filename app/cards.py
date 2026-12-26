@@ -9,7 +9,6 @@ from app import clock, matching, mirror, nutrition, plan, providers, workspace
 from app.hub import hub
 from app.models import PlanDoc
 
-HARD_TYPES = ("tempo", "intervals", "long", "race")
 
 
 class CardError(Exception):
@@ -297,27 +296,18 @@ def build(card: str, args: dict | None = None, data: dict | None = None) -> dict
 
 
 def glance() -> dict:
-    """The header: what the athlete reads without asking."""
+    """The header: the next session still to do, today's included, the form, and what waits for the athlete."""
     today = clock.today()
     doc = plan.load()
-    result = {"today": today.isoformat(), "has_plan": doc is not None, "sessions_today": [], "next_hard": None, "days_to_race": None, "form": None, "week": None}
+    result = {"today": today.isoformat(), "has_plan": doc is not None, "next_session": None, "form": None}
     wellness = [day for day in mirror.wellness() if day.get("form") is not None]
     if wellness:
         result["form"] = {"date": wellness[-1]["date"], "value": wellness[-1]["form"], "fitness": wellness[-1]["fitness"], "fatigue": wellness[-1]["fatigue"]}
     if doc:
         found = matches(doc)
-        by_key = {row["key"]: row for row in mirror.rows()}
-        result["days_to_race"] = (doc.request.race_date - today).days
-        result["goal"] = doc.request.goal_description
-        result["sessions_today"] = [session_view(s, today, found, by_key) for s in doc.plan.sessions() if s.date == today]
-        ahead = [s for s in doc.plan.sessions() if s.date > today and s.type in HARD_TYPES and s.status == "planned"]
+        ahead = [s for s in doc.plan.sessions() if session_state(s, today, bool(found.by_session.get(s.id))) in ("today", "upcoming")]
         if ahead:
-            first = min(ahead, key=lambda s: s.date)
-            result["next_hard"] = plan.brief(first)
-        week = doc.plan.week_of(today)
-        if week:
-            view = week_view(doc, week, today, found, by_key)
-            result["week"] = {key: view[key] for key in ("week_number", "of", "phase", "planned_km", "done_km", "sessions_planned", "sessions_done")}
+            result["next_session"] = plan.brief(min(ahead, key=lambda s: (s.date, s.modality != "run")))
     result["pending_proposals"] = [p.id for p in plan.proposals("pending")]
     return result
 

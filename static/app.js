@@ -303,18 +303,12 @@ async function loadGlance() {
   try { data = await api("/api/glance"); } catch { return; }
   const box = $("glance");
   const tiles = [];
-  const today = data.sessions_today;
-  const first = today[0];
-  const label = !data.has_plan ? dateText(data.today) : !today.length ? "Rest day" : today.map((s) => s.title).join(" + ");
-  const state_ = first ? { done: "done", skipped: "skipped", replaced: "did something else" }[first.state] || amount(first) : "your day";
-  tiles.push(tile("Today", label, state_, () => ctx.peek("day", { date: "today" })));
-  if (data.has_plan) {
-    if (data.next_hard) tiles.push(tile("Next key session", data.next_hard.title, dateText(data.next_hard.date), () => ctx.peek("session", { id: data.next_hard.id })));
-    if (data.week) tiles.push(tile(`Week ${data.week.week_number} of ${data.week.of}`, `${data.week.done_km} / ${data.week.planned_km} km`, `${data.week.sessions_done} of ${data.week.sessions_planned} sessions`, () => ctx.peek("week", { week: "this" })));
-  }
-  if (data.form) tiles.push(tile("Form", String(data.form.value), `fitness ${data.form.fitness}`, () => ctx.peek("day", { date: "today" })));
-  if (data.has_plan) tiles.push(tile("Race", data.days_to_race >= 0 ? `${data.days_to_race} days` : "Done", data.goal, () => ctx.peek("plan", {})));
-  if (data.pending_proposals?.length) tiles.push(tile("Waiting for you", `${data.pending_proposals.length} proposal${data.pending_proposals.length > 1 ? "s" : ""}`, "to approve or reject", () => ctx.peek("proposal", { id: data.pending_proposals[0] })));
+  const next = data.next_session, form = data.form;
+  const openDay = () => ctx.peek("day", { date: "today" });
+  if (next) tiles.push(tile("Next session", next.title, [next.date === data.today ? "Today" : dateText(next.date), amount(next)].filter(Boolean).join(" · "), () => ctx.peek("session", { id: next.id })));
+  if (!next || !form) tiles.push(tile("Today", dateText(data.today), "your day", openDay));  // the form tile opens the day; without it this one does
+  if (form) tiles.push(tile("Form", String(form.value), `fitness ${form.fitness}`, openDay));
+  if (data.pending_proposals?.length) tiles.push(tile("Waiting for you", `${data.pending_proposals.length} proposal${data.pending_proposals.length > 1 ? "s" : ""}`, "to approve", () => ctx.peek("proposal", { id: data.pending_proposals[0] })));
   $("plan-button").hidden = !data.has_plan;
   box.hidden = !tiles.length;
   box.replaceChildren(...tiles);
