@@ -196,3 +196,63 @@ def test_the_watch_s_calories_come_through_the_provider_into_the_record(demo_ws)
     assert IntervalsIcu("i1", "key").neutral_activity(raw)["calories"] == 702
     assert IntervalsIcu("i1", "key").neutral_activity(raw | {"calories": None})["calories"] is None
     assert all(mirror.load(row["key"])["calories"] for row in mirror.rows())
+
+
+def test_the_page_has_each_week_against_the_goal_and_averages_only_finished_logged_days(pantry):
+    nutrition.set_targets(2000, 250, 120, 60, "Base phase", date(2026, 11, 1))
+    nutrition.set_targets(2400, 300, 130, 70, "Heavy week", TODAY)
+    for day, kcal in ((date(2026, 11, 9), 1900), (date(2026, 11, 23), 1800), (date(2026, 11, 24), 2300), (TODAY, 500)):
+        nutrition.log_estimate("dinner", "Dinner", kcal, 0, 0, 0, day)
+    nutrition.log_water(0.5, date(2026, 11, 18))  # a week with water and no food is not a week of zero calories
+    page = cards.build("nutrition")
+    assert page["today"]["against"]["kcal"] == {"target": 2400, "eaten": 500, "left": 1900} and page["today"]["logged"]
+    assert page["goal"]["reason"] == "Heavy week" and [goal["kcal"] for goal in page["goals"]] == [2400, 2000]
+    assert [week["start_date"] for week in page["weeks"]] == ["2026-11-23", "2026-11-09"]
+    now, earlier = page["weeks"]
+    assert [(day["date"], day["kcal"], day["target_kcal"]) for day in now["days"]] == [("2026-11-25", 500, 2400), ("2026-11-24", 2300, 2000), ("2026-11-23", 1800, 2000)]
+    assert (now["current"], now["days_logged"], now["days_averaged"], now["average_kcal"], now["average_target_kcal"]) == (True, 3, 2, 2050, 2000)
+    assert len(earlier["days"]) == 7 and earlier["days"][0]["kcal"] is None and earlier["average_kcal"] == 1900
+
+
+def test_the_page_with_nothing_yet_and_with_a_day_that_cannot_be_read(ws):
+    page = cards.build("nutrition")
+    assert page["goal"] is None and page["weight"] is None and not page["today"]["logged"]
+    assert [(week["current"], week["average_kcal"], len(week["days"])) for week in page["weeks"]] == [(True, None, 3)]
+    nutrition.log_path(date(2026, 11, 10)).write_text("{")
+    broken = next(day for day in cards.build("nutrition")["weeks"][1]["days"] if day["problems"])
+    assert broken["date"] == "2026-11-10" and broken["kcal"] is None and "not valid JSON" in broken["problems"][0]
+    (workspace.root() / "nutrition" / "foods.json").write_text("{")
+    with pytest.raises(cards.CardError, match="can't be read"):
+        cards.build("nutrition")
+
+
+def test_weight_is_shown_in_averages_with_the_change_over_four_weeks_and_since_the_start(ws):
+    def record(*days):
+        for month in {day[:7] for day, _ in days}:
+            rows = [json.dumps({"date": day, "weight_kg": kg}) for day, kg in days if day.startswith(month)]
+            (workspace.root() / "wellness" / f"{month}.jsonl").write_text("\n".join(rows) + "\n")
+
+    record(("2026-11-23", 71.0), ("2026-11-24", None), ("2026-11-25", 71.4))
+    weight = nutrition.weight_view(TODAY)
+    assert weight["latest"] == {"date": "2026-11-25", "kg": 71.4} and weight["average_kg"] == 71.2
+    assert weight["four_weeks"] is None and weight["start"] is None
+    record(("2026-10-05", 73.0), ("2026-10-27", 72.0), ("2026-10-28", 72.4), ("2026-11-23", 71.0), ("2026-11-25", 71.4), ("2026-11-26", 90.0))
+    weight = nutrition.weight_view(TODAY)
+    assert weight["four_weeks"] == {"date": "2026-10-22", "kg": 72.2, "change_kg": -1.0}
+    assert weight["start"] == {"date": "2026-10-05", "kg": 73.0, "change_kg": -1.8}
+    assert [(week["start_date"], week["kg"], week["change_kg"]) for week in weight["weeks"]] == [("2026-11-23", 71.2, -1.0), ("2026-10-26", 72.2, -0.8), ("2026-10-05", 73.0, None)]
+
+
+def test_each_weight_reading_has_a_5_day_and_a_10_day_exponential_average(ws):
+    path = workspace.root() / "wellness" / "2026-11.jsonl"
+    path.write_text("".join(json.dumps({"date": day, "weight_kg": kg}) + "\n" for day, kg in (("2026-11-20", 72.0), ("2026-11-21", 71.0), ("2026-11-22", None), ("2026-11-25", 73.0))))
+    readings = nutrition.weight_view(TODAY)["readings"]
+    assert [(r["date"], r["kg"]) for r in readings] == [("2026-11-20", 72.0), ("2026-11-21", 71.0), ("2026-11-25", 73.0)]
+    assert [r["ema_5"] for r in readings] == [72.0, 71.82, 72.47]  # 1 - e^(-1/5) = 0.181 of the way after a day, 1 - e^(-4/5) = 0.551 after four
+    assert [r["ema_10"] for r in readings] == [72.0, 71.9, 72.27]
+
+
+def test_the_averages_reach_back_past_what_the_chart_shows(ws):
+    (workspace.root() / "wellness" / "2026-09.jsonl").write_text("".join(json.dumps({"date": day, "weight_kg": kg}) + "\n" for day, kg in (("2026-09-02", 80.0), ("2026-09-03", 70.0))))
+    first = nutrition.weight_view(TODAY)["readings"][0]
+    assert first == {"date": "2026-09-03", "kg": 70.0, "ema_5": 78.19, "ema_10": 79.05}

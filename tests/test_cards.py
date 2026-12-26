@@ -2,7 +2,7 @@
 import pytest
 
 from app import cards, mirror, plan, workspace
-from tests.conftest import approve, week_draft
+from tests.conftest import approve, set_today, week_draft
 
 
 def test_a_week_shows_each_session_with_its_state(demo_ws):
@@ -34,15 +34,27 @@ def test_a_skipped_session_is_not_missed_and_not_counted(demo_ws):
 
 def test_the_glance_header(demo_ws):
     glance = cards.glance()
-    assert glance["has_plan"] and glance["days_to_race"] == 46 and glance["today"] == "2026-11-25"
-    assert glance["sessions_today"][0]["title"] == "Easy ride 30 min"
-    assert glance["next_hard"]["date"] > "2026-11-25" and glance["form"]["value"] == round(glance["form"]["fitness"] - glance["form"]["fatigue"], 1)
+    assert glance["has_plan"] and glance["today"] == "2026-11-25"
+    assert (glance["next_session"]["title"], glance["next_session"]["date"]) == ("Easy ride 30 min", "2026-11-25")
+    assert glance["form"]["value"] == round(glance["form"]["fitness"] - glance["form"]["fatigue"], 1)
     assert glance["pending_proposals"] == []
+
+
+def test_the_next_session_is_the_first_still_to_do(demo_ws, monkeypatch):
+    doc = plan.load()
+    ride = next(s for s in doc.plan.sessions() if s.title == "Easy ride 30 min" and s.date.isoformat() == "2026-11-25")
+    found = cards.matches(doc)
+    found.by_session[ride.id] = ["done"]
+    monkeypatch.setattr(cards, "matches", lambda doc: found)
+    following = cards.glance()["next_session"]  # of the run and the strength session that day, the run
+    assert (following["title"], following["date"]) == ("4 × 0.4 km", "2026-11-26")
+    set_today(monkeypatch, "2027-02-01")
+    assert cards.glance()["next_session"] is None
 
 
 def test_the_glance_header_with_nothing_yet(ws):
     glance = cards.glance()
-    assert glance["has_plan"] is False and glance["form"] is None and glance["sessions_today"] == []
+    assert glance["has_plan"] is False and glance["form"] is None and glance["next_session"] is None
     with pytest.raises(cards.CardError, match="no plan yet"):
         cards.build("week")
 
@@ -121,7 +133,7 @@ def test_static_cards_are_checked_so_the_agent_gets_a_usable_error():
     assert table["columns"] == ["Date", "Pace"]
     with pytest.raises(cards.CardError, match="every row as long as columns"):
         cards.build("table", data={"columns": ["a", "b"], "rows": [[1]]})
-    with pytest.raises(cards.CardError, match="no 'chart' card"):  # the app draws no charts of its own
+    with pytest.raises(cards.CardError, match="no 'chart' card"):  # the agent can't have a chart drawn
         cards.build("chart", data={"kind": "line", "x": [1], "series": [{"values": [1]}]})
     with pytest.raises(cards.CardError, match="no 'fitness' card"):  # the day card has those numbers
         cards.build("fitness")

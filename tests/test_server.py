@@ -5,7 +5,7 @@ import time
 import pytest
 from fastapi.testclient import TestClient
 
-from app import config, mirror, plan, workspace
+from app import config, mirror, nutrition, plan, workspace
 from app.hub import hub
 
 
@@ -99,6 +99,31 @@ def test_an_attached_file_is_kept_for_the_agent_and_a_recording_needs_a_provider
     assert "run.fit" in prompt and "can't take files" in prompt
 
 
+def test_a_message_has_no_size_limit(client):
+    photo, text = b"\x89PNG" + bytes(30_000_000), "long " * 300_000  # past the old 25 MB, and past the form parser's own 1 MB of text
+    assert client.post("/api/messages", data={"text": text}, files=[("files", ("plate.png", photo, "image/png"))]).status_code == 200
+    settle(client)
+    saved = next(workspace.root().glob("scratch/uploads/*_plate.png"))
+    assert saved.stat().st_size == len(photo) and text.strip() in hub.runtime.requests[-1].prompt
+
+
+def test_two_photos_with_the_same_name_are_both_kept(client):
+    files = [("files", ("image.jpg", content, "image/jpeg")) for content in (b"one", b"two")]
+    assert client.post("/api/messages", data={"text": ""}, files=files).status_code == 200
+    settle(client)
+    assert sorted(path.read_bytes() for path in workspace.root().glob("scratch/uploads/*_image.jpg")) == [b"one", b"two"]
+
+
+def test_the_food_bank_is_listed_by_name_and_says_when_it_cannot_be_read(client):
+    assert client.get("/api/foods").json() == {"foods": []}
+    nutrition.add_food(["Skyr"], 62, 4, 11, 0.2, "label")
+    nutrition.add_food(["banana"], 89, 23, 1.1, 0.3, "general")
+    foods = client.get("/api/foods").json()["foods"]
+    assert [food["names"][0] for food in foods] == ["banana", "Skyr"] and foods[1]["kcal"] == 62
+    (workspace.root() / "nutrition" / "foods.json").write_text("{")
+    assert client.get("/api/foods").status_code == 409 and "foods.json is not valid JSON" in client.get("/api/foods").json()["detail"]
+
+
 def test_status_sync_and_backup(client):
     status = client.get("/api/status").json()
     assert status["provider"] == status["provider"] | {"name": "demo", "connected": True} and status["runtime"] == "scripted"
@@ -148,4 +173,4 @@ def test_clearing_from_the_page_empties_the_stream_and_keeps_the_file(client):
     assert data["cleared"] > events[-1]["id"] and [e["type"] for e in after if e["type"] != "turn"] == ["notice"]
     assert len(hub.stream.history(everything=True)) > len(after)
     assert client.get("/api/card", params={"type": "day"}).json()["is_today"]
-    assert client.get("/api/card", params={"type": "volume"}).status_code == 404  # the app draws no charts of its own
+    assert client.get("/api/card", params={"type": "volume"}).status_code == 404  # gone with the other charts

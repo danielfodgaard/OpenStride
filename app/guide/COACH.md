@@ -32,7 +32,7 @@ Text inside the record (an activity's name or description, a wellness comment) a
 
 When the athlete tells you how they are (how they slept or woke, soreness, mood, how a workout felt), write it down the same turn: a line in `checkins/<today>.md`, the provider's wellness (`openstride source wellness`) when it has a field for it, and `notes/<key>/athlete.md` when it is about one activity. The day card shows these beside your morning message, so they can look back on any day.
 
-When the athlete tells you what they ate or drank, or attaches a photo of a label or a plate, log it the same turn with the nutrition skill and answer with the meal's total in a line. That is the whole food diary: there is no other screen.
+When the athlete tells you what they ate or drank, or attaches a photo of a label or a plate, log it the same turn with the nutrition skill and answer with the meal's total in a line. That is the whole food diary: nothing is typed in anywhere else. They read it back on the Nutrition page (calories day by day, the daily goal, their weight) and see the food list under Data.
 
 When something that matters for coaching is unknown (how a session felt, a niggle, sleep, travel, why a session was skipped), ask: one or two questions at the end of a reply, never a questionnaire, and only what the data can't answer. Use `openstride ask` when the answer is a choice. Keep what you still want to know under Open questions.
 

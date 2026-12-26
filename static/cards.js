@@ -1,5 +1,6 @@
 // Cards: each type is drawn one way, from data the server built. Nothing here computes training facts.
 import { amount, chip, dateText, duration, el, km, table, timeText } from "./format.js";
+import { weightChart } from "./chart.js";
 import { markdown } from "./md.js";
 
 const STATE = {
@@ -30,7 +31,7 @@ function strip(...stats) {
   return box;
 }
 
-// The provider's own page, where the charts are. The app draws none.
+// The provider's own page, where the charts are. The app draws only the weight.
 function outLink(link) {
   if (!link?.url) return null;
   const a = el("a", `${link.label} ↗`, "button quiet out");
@@ -266,6 +267,110 @@ function nutrition(data) {
     parts.push(notes);
   }
   return parts;
+}
+
+const dayMonth = { day: "numeric", month: "short" };
+const number = (value) => value.toLocaleString("en-GB");
+const change = (value) => `${value > 0 ? "+" : value < 0 ? "−" : "±"}${Math.abs(value).toFixed(1)} kg`;
+
+// How far a day's calories are toward the goal. Past the goal it is full; the number beside it says by how much.
+function meter(kcal, goal) {
+  const track = el("span", null, "meter");
+  track.setAttribute("aria-hidden", "true");
+  const fill = el("span");
+  fill.style.width = `${Math.min(100, (kcal / goal) * 100)}%`;
+  track.append(fill);
+  return track;
+}
+
+function caloriesRow(item, today, ctx) {
+  const row = el("button", null, `row calories${item.date === today ? " today" : ""}`);
+  row.type = "button";
+  row.append(el("span", dateText(item.date), "row-day"));
+  if (item.kcal === null) row.append(el("span", item.problems.length ? "Can't be read; ask your coach to fix it" : "Nothing logged", "muted"));
+  else {
+    const goal = item.target_kcal;
+    const eaten = el("span", number(item.kcal), "row-title");
+    eaten.append(el("small", goal ? ` / ${number(goal)} kcal` : " kcal"));
+    row.append(eaten);
+    if (goal) row.append(el("span", item.date === today && item.kcal < goal ? `${number(goal - item.kcal)} left` : signed(item.kcal - goal), "row-meta"), meter(item.kcal, goal));
+  }
+  row.addEventListener("click", () => ctx.peek("day", { date: item.date }));
+  return row;
+}
+
+function caloriesWeek(data, today, ctx) {
+  const fold = el("details", null, `week-fold${data.current ? " current" : ""}`);
+  fold.open = data.current;
+  const summary = el("summary");
+  const title = el("span", null, "week-title");
+  title.append(el("strong", data.current ? "This week" : dayRange(data.start_date, data.end_date)));
+  if (data.current) title.append(el("span", dayRange(data.start_date, data.end_date), "week-dates"));
+  const average = data.average_kcal === null ? "" : `average ${number(data.average_kcal)}${data.average_target_kcal ? ` of ${number(data.average_target_kcal)}` : ""} kcal`;
+  summary.append(title, el("span", [average, `${data.days_logged} day${data.days_logged === 1 ? "" : "s"} logged`].filter(Boolean).join(" · "), "week-meta"));
+  fold.append(summary);
+  const list = el("div", null, "rows");
+  for (const item of data.days) list.append(caloriesRow(item, today, ctx));
+  fold.append(list);
+  return fold;
+}
+
+const macros = (goal) => `${Math.round(goal.carbs_g)} g carbs, ${Math.round(goal.protein_g)} g protein, ${Math.round(goal.fat_g)} g fat`;
+
+function weight(data, link) {
+  if (!data) return [el("p", "No weight recorded yet. Weigh in on a scale your provider reads, or tell your coach your weight.", "muted")];
+  const facts = strip(
+    stat(`Latest, ${dateText(data.latest.date, dayMonth)}`, data.latest.kg.toFixed(1), "kg"),
+    stat("7-day average", data.average_kg.toFixed(1), "kg"),
+    data.four_weeks ? stat("Over 4 weeks", change(data.four_weeks.change_kg)) : null,
+    data.start ? stat(`Since ${dateText(data.start.date, { ...dayMonth, year: "numeric" })}`, change(data.start.change_kg)) : null,
+  );
+  facts.classList.add("wide");
+  const parts = [facts];
+  if (data.readings.length > 1) parts.push(weightChart(data.readings), el("p", "The averages are exponential, like fitness and fatigue: the latest days count most.", "muted"));
+  parts.push(table(["Week from", "Average", "Change"], data.weeks.map((w) => [dateText(w.start_date, dayMonth), `${w.kg.toFixed(1)} kg`, w.change_kg === null ? "" : change(w.change_kg)]), [1, 2]));
+  const out = outLink(link);
+  if (out) parts.push(out);
+  return parts;
+}
+
+// Food and weight over time: today against the goal, every week as a fold, and the weight as a chart and in weekly averages.
+function nutritionPage(data, ctx) {
+  const box = el("div", null, "card-body nutrition");
+  box.append(head("Nutrition"));
+
+  box.append(el("h4", "Today"));
+  const { totals, against, date } = data.today;
+  const now = strip(
+    stat("Calories", number(totals.kcal), against ? `/ ${number(against.kcal.target)} kcal` : "kcal"),
+    ...[["Carbs", "carbs_g"], ["Protein", "protein_g"], ["Fat", "fat_g"]].map(([label, key]) => stat(label, grams(totals[key]), against ? `/ ${against[key].target} g` : "g")),
+  );
+  now.classList.add("wide");
+  box.append(now);
+  if (against) box.append(meter(totals.kcal, against.kcal.target));
+  if (!data.today.logged) box.append(el("p", "Nothing logged yet today. Tell your coach what you ate, or send a photo of a label or a plate.", "muted"));
+  for (const problem of data.today.problems) box.append(el("p", problem, "muted"));
+
+  box.append(el("h4", "Daily goal"));
+  if (data.goal) {
+    box.append(el("p", `${number(Math.round(data.goal.kcal))} kcal`, "lead"), el("p", `${macros(data.goal)}. Since ${dateText(data.goal.date, { ...dayMonth, year: "numeric" })}: ${data.goal.reason}`, "sub"));
+  } else box.append(el("p", "No goal yet. Ask your coach to propose one; it is set once you agree.", "muted"));
+  if (data.goals.length > 1 || (data.goals.length && !data.goal)) {
+    const fold = el("details");
+    fold.append(el("summary", `All goals (${data.goals.length})`));
+    const list = el("ul");
+    for (const goal of data.goals) list.append(el("li", `From ${dateText(goal.date, { ...dayMonth, year: "numeric" })}: ${number(Math.round(goal.kcal))} kcal, ${macros(goal)}. ${goal.reason}`));
+    fold.append(list);
+    box.append(fold);
+  }
+
+  box.append(el("h4", "Daily calories"));
+  const weeks = el("div", null, "weeks");
+  for (const item of data.weeks) weeks.append(caloriesWeek(item, date, ctx));
+  box.append(weeks, el("p", "Averages are over the days with food logged, without today.", "muted"));
+
+  box.append(el("h4", "Weight"), ...weight(data.weight, data.link));
+  return box;
 }
 
 // One day in one place: the coach's morning status, what the athlete reported, what was planned and done.
@@ -504,8 +609,8 @@ function choice(data, ctx) {
   return box;
 }
 
-const RENDER = { day, week, session, activity, activities, plan, proposal, report, table: tableCard, choice };
-export const LIVE = new Set(["day", "week", "plan", "proposal", "activities", "session"]);
+const RENDER = { day, week, session, activity, activities, plan, nutrition: nutritionPage, proposal, report, table: tableCard, choice };
+export const LIVE = new Set(["day", "week", "plan", "nutrition", "proposal", "activities", "session"]);
 
 export const known = (type) => type in RENDER;  // a card from an earlier version that is no longer drawn is left out
 

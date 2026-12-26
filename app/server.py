@@ -8,25 +8,29 @@ import hashlib
 import hmac
 import json
 import logging
+import math
 import mimetypes
 import os
 import secrets
 import shutil
+import sys
 import tempfile
 import time
 import zipfile
 from contextlib import asynccontextmanager
 from datetime import date
 from pathlib import Path
+from typing import BinaryIO
 
-from fastapi import FastAPI, Form, HTTPException, Request, UploadFile
+from fastapi import FastAPI, Form, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from starlette.background import BackgroundTask
+from starlette.datastructures import UploadFile
 
-from app import agent_api, analyst, cards, clock, config, hub as hub_module, logsafe, migrate, mirror, ops, plan, providers, spool, triggers, workspace
+from app import agent_api, analyst, cards, clock, config, hub as hub_module, logsafe, migrate, mirror, nutrition, ops, plan, providers, spool, triggers, workspace
 from app.agent import CLEAR, Agent, make_runtime
 from app.hub import hub
 from app.providers import ProviderError
@@ -40,7 +44,6 @@ WRONG_PASSWORD_DELAY_S = 1
 PUBLIC_PATHS = {"/login", "/api/health", "/manifest.webmanifest", "/sw.js"}
 ASSET_FOLDERS = ("/icons/", "/fonts/")
 ASSET_SUFFIXES = (".css", ".js", ".png", ".svg", ".ico", ".woff", ".woff2")
-MAX_UPLOAD_BYTES = 25_000_000
 MAX_TEXT_BYTES = 400_000
 KEEPALIVE_S = 20
 IMAGE_TYPES = (".png", ".jpg", ".jpeg", ".svg", ".gif", ".webp")
@@ -242,7 +245,7 @@ async def events(request: Request) -> StreamingResponse:
     return StreamingResponse(feed(), media_type="text/event-stream", headers=headers)
 
 
-def take_files(files: list[tuple[str, bytes]]) -> list[str]:
+def take_files(files: list[tuple[str, BinaryIO]]) -> list[str]:
     """Recordings go to the provider and come back through sync; anything else is kept for the agent to read."""
     lines, recordings = [], []
     provider = providers.active()
@@ -252,7 +255,7 @@ def take_files(files: list[tuple[str, bytes]]) -> list[str]:
                 lines.append(f"(The athlete attached the recording {name}, but {provider.name if provider else 'no provider'} can't take files. Tell them.)")
                 continue
             try:
-                provider.upload(name, content)
+                provider.upload(name, content.read())
                 recordings.append(name)
             except ProviderError as error:
                 lines.append(f"(The athlete attached the recording {name}; sending it to {provider.name} failed: {error})")
@@ -268,19 +271,16 @@ def take_files(files: list[tuple[str, bytes]]) -> list[str]:
 
 
 @app.post("/api/messages")
-async def send_message(text: str = Form(""), files: list[UploadFile] | None = None) -> dict:
-    uploads = []
-    for file in files or []:
-        content = await file.read()
-        if len(content) > MAX_UPLOAD_BYTES:
-            raise HTTPException(413, f"{file.filename} is larger than {MAX_UPLOAD_BYTES // 1_000_000} MB.")
-        uploads.append((file.filename or "upload", content))
-    text = text.strip()
-    if not text and not uploads:
-        raise HTTPException(422, "Say something, or attach a file.")
-    shown = text or f"Attached {', '.join(name for name, _ in uploads)}"
-    event = hub.stream.append("message", role="athlete", text=shown, attachments=[name for name, _ in uploads])
-    notes = await run_in_threadpool(take_files, uploads) if uploads else []
+async def send_message(request: Request) -> dict:
+    """A message of any size. The form is read here because the parser's own limits (1 MB of text) can only be lifted this way."""
+    async with request.form(max_files=math.inf, max_fields=math.inf, max_part_size=sys.maxsize) as form:
+        text = str(form.get("text") or "").strip()
+        uploads = [(file.filename or "upload", file.file) for file in form.getlist("files") if isinstance(file, UploadFile)]
+        if not text and not uploads:
+            raise HTTPException(422, "Say something, or attach a file.")
+        shown = text or f"Attached {', '.join(name for name, _ in uploads)}"
+        event = hub.stream.append("message", role="athlete", text=shown, attachments=[name for name, _ in uploads])
+        notes = await run_in_threadpool(take_files, uploads) if uploads else []
     hub.agent.enqueue("message", "\n".join([text or "I attached this.", *notes]), "athlete")
     return {"event": event}
 
@@ -401,6 +401,16 @@ def file(path: str) -> dict:
     except UnicodeDecodeError:
         text = "(binary file)"
     return {"path": rel, "text": text, "truncated": len(data) > MAX_TEXT_BYTES, "tier": workspace.tier(rel), "log": workspace.log(rel, limit=20)}
+
+
+@app.get("/api/foods")
+def foods() -> dict:
+    """The food bank, by name."""
+    try:
+        found = nutrition.foods()
+    except nutrition.NutritionError as error:
+        raise HTTPException(409, str(error)) from error
+    return {"foods": [food.model_dump(mode="json") for food in sorted(found, key=lambda food: nutrition.norm(food.names[0]))]}
 
 
 @app.get("/api/raw")
