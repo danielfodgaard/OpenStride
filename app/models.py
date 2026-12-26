@@ -34,6 +34,7 @@ class SavedRequest(BaseModel):
     race_date: date
     recent_race_distance_km: float = Field(gt=0)
     recent_race_time: str
+    recent_race_date: date | None = None  # None: not known, some time before the plan
     current_weekly_km: float = Field(ge=0)
     longest_recent_run_km: float = Field(ge=0)
     runs_per_week: int = Field(ge=2, le=7)

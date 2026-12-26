@@ -16,7 +16,7 @@ ACTIVITY = {
     "id": "i555", "start_date_local": "2026-11-20T18:02:11", "type": "Run", "name": "Evening tempo", "distance": 10020.0, "moving_time": 3000,
     "elapsed_time": 3100, "total_elevation_gain": 85.2, "average_speed": 3.34, "average_heartrate": 151.6, "max_heartrate": 171,
     "average_cadence": 86.0, "icu_training_load": 62, "icu_intensity": 78.4, "icu_rpe": None, "perceived_exertion": 6.0, "paired_event_id": 901,
-    "source": "GARMIN_CONNECT", "icu_hr_zone_times": [100, 900, 1500, 500, 0], "calories": None,
+    "source": "GARMIN_CONNECT", "icu_hr_zone_times": [100, 900, 1500, 500, 0], "calories": None, "decoupling": 3.4567, "race": True,
 }
 STRAVA_STUB = {"id": "i556", "start_date_local": "2026-11-21T07:00:00", "type": "Run", "name": "Morning", "source": "STRAVA", "_note": "STRAVA activities are not available via the API"}
 RIDE = {"id": "i557", "start_date_local": "2026-11-22T09:00:00", "type": "VirtualRide", "name": "Zwift", "distance": 25000, "moving_time": 3600, "average_speed": 6.9, "average_cadence": 88}
@@ -128,6 +128,7 @@ def test_an_activity_in_the_neutral_shape(icu):
     assert run["avg_cadence_spm"] == 172  # one leg's strides, doubled
     assert run["load"] == 62 and run["intensity"] == 78.4 and run["rpe"] == 6.0  # the Strava-style RPE when the native one is empty
     assert run["planned_event_id"] == "901" and run["partial"] is False
+    assert run["decoupling"] == 3.5 and run["race"] is True and ride["decoupling"] is None and ride["race"] is False
     assert run["source"]["icu_hr_zone_times"] == [100, 900, 1500, 500, 0]
     assert ride["sport"] == "ride" and ride["avg_pace"] == "" and ride["avg_cadence_spm"] == 88
 

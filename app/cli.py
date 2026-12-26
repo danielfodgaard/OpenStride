@@ -61,6 +61,12 @@ def call(name: str, **args) -> dict:
 def cmd_paces(a) -> None:
     from app.vdot import compute_paces
 
+    if not a.race and not a.time:
+        from app import paces
+
+        return out(paces.review())
+    if not a.race or not a.time:
+        fail("Give both --race and --time, or neither to see what the record says about the plan's paces.")
     distance = RACES.get(str(a.race).lower()) or float(a.race)
     goal_distance = (RACES.get(str(a.goal_race).lower()) or float(a.goal_race)) if a.goal_race else distance
     try:
@@ -99,6 +105,18 @@ def cmd_activities(a) -> None:
     rows = [r for r in mirror.rows() if (not a.since or r["date"] >= a.since) and (not a.sport or r["sport"] == a.sport)]
     found = cards.matches(plan.load())
     out([r | {"session_id": found.by_activity.get(r["key"], "")} for r in rows[-a.limit:]])
+
+
+def cmd_metrics(a) -> None:
+    """Computed here and now, so a correction in notes/ counts at once; metrics/ holds the same as of the last sync."""
+    from app import metrics
+
+    found = metrics.compute()
+    if a.table == "summary":
+        return out(found["summary"])
+    if a.table in ("volume", "worst"):
+        return out(found["summary"][{"volume": "volume_handled", "worst": "worst_sessions"}[a.table]])
+    out([row for row in found[a.table] if not a.since or (row.get("date") or row["start"]) >= a.since])
 
 
 def cmd_settings(a) -> None:
@@ -150,9 +168,40 @@ def load_draft(a) -> dict:
     return payload
 
 
+def write_draft(a, text: str, next_step: str) -> None:
+    if not a.output:
+        return out(text)
+    Path(a.output).parent.mkdir(parents=True, exist_ok=True)
+    Path(a.output).write_text(text)
+    out(f"Wrote {a.output}. {next_step}, then `openstride plan draft --from {a.output}`.")
+
+
+def cmd_repace(a) -> None:
+    from app import clock, paces, plan
+
+    if bool(a.race) != bool(a.time):
+        fail("Give both --race and --time, or neither to use the result the record suggests.")
+    try:
+        if a.race:
+            distance, time, day = RACES.get(a.race.lower()) or float(a.race), a.time, date.fromisoformat(a.date) if a.date else clock.today()
+        else:
+            chosen = paces.review()["suggestion"]
+            if chosen is None:
+                fail("Nothing in the record says the paces should move (`openstride paces`). For a result that isn't in it: --race 5k --time 21:30 --date YYYY-MM-DD.")
+            distance, time, day = chosen["distance_km"], chosen["time"], date.fromisoformat(chosen["date"])
+        draft = paces.repace(distance, time, day)
+    except plan.PlanError as error:
+        fail(str(error), error.problems)
+    except ValueError as error:
+        fail(str(error))
+    write_draft(a, json.dumps(draft, indent=1), "Read the sessions, put the rationale in your own words")
+
+
 def cmd_plan(a) -> None:
     from app import plan
 
+    if a.action == "repace":
+        return cmd_repace(a)
     if a.action == "export":
         doc = plan.load() if not a.version else None
         if a.version:
@@ -164,12 +213,7 @@ def cmd_plan(a) -> None:
             fail("There is no plan yet. A new plan is drafted with --new; the new-plan skill has the shape.")
         weeks = [int(n) for n in a.weeks.split(",")] if a.weeks else None
         text = json.dumps(plan.as_draft(doc, "", weeks), indent=1)
-        if a.output:
-            Path(a.output).parent.mkdir(parents=True, exist_ok=True)
-            Path(a.output).write_text(text)
-            out(f"Wrote {a.output}. Edit the sessions, fill in rationale and changes, then `openstride plan draft --from {a.output}`.")
-        else:
-            out(text)
+        write_draft(a, text, "Edit the sessions, fill in rationale and changes")
     elif a.action in ("validate", "diff"):
         try:
             doc, errors, warnings, _ = plan.check(load_draft(a), a.new)
@@ -429,9 +473,9 @@ def build() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="openstride", description="OpenStride: your training data as a workspace. With no command, runs the server.")
     sub = parser.add_subparsers(dest="command", metavar="command")
 
-    p = sub.add_parser("paces", help="VDOT and reference paces from a recent race")
-    p.add_argument("--race", required=True, help="distance of the recent race: km, or 5k, 10k, hm, m")
-    p.add_argument("--time", required=True, help="its time, h:mm:ss or mm:ss")
+    p = sub.add_parser("paces", help="VDOT and reference paces from a recent race; with no arguments, whether the plan's paces still fit the record")
+    p.add_argument("--race", help="distance of the recent race: km, or 5k, 10k, hm, m")
+    p.add_argument("--time", help="its time, h:mm:ss or mm:ss")
     p.add_argument("--goal-race", help="the goal race distance, if different")
     p.add_argument("--goal-time", help="the goal time, for goal VDOT and race pace")
     p.set_defaults(handler=cmd_paces)
@@ -451,15 +495,23 @@ def build() -> argparse.ArgumentParser:
     p.add_argument("--limit", type=int, default=30)
     p.set_defaults(handler=cmd_activities)
 
-    p = sub.add_parser("plan", help="export, validate, diff and draft plan changes; history")
-    p.add_argument("action", choices=["export", "validate", "diff", "draft", "history", "apply"])
+    p = sub.add_parser("metrics", help="the daily measures: checks, volume handled, worst quality sessions, and the tables behind them")
+    p.add_argument("table", nargs="?", default="summary", choices=["summary", "volume", "worst", "runs", "weeks", "days"])
+    p.add_argument("--since", help="runs, weeks, days: from this day, YYYY-MM-DD")
+    p.set_defaults(handler=cmd_metrics)
+
+    p = sub.add_parser("plan", help="export, repace, validate, diff and draft plan changes; history")
+    p.add_argument("action", choices=["export", "repace", "validate", "diff", "draft", "history", "apply"])
     p.add_argument("proposal", nargs="?", help="for apply: the proposal id")
     p.add_argument("--from", dest="file", default="-", help="the draft file (default: stdin)")
     p.add_argument("--new", action="store_true", help="the draft is a whole new plan with its request")
     p.add_argument("--rationale", help="why, for the athlete; overrides the draft's own")
     p.add_argument("--weeks", help="for export: week numbers, comma-separated (default: all)")
     p.add_argument("--version", help="for export: a commit from `plan history`, to start from an old version")
-    p.add_argument("-o", "--output", help="for export: write to this file instead of stdout")
+    p.add_argument("--race", help="for repace: distance of the new result: km, or 5k, 10k, hm, m (default: the result the record suggests)")
+    p.add_argument("--time", help="for repace: its time, h:mm:ss or mm:ss")
+    p.add_argument("--date", help="for repace: the day it was run, YYYY-MM-DD (default today)")
+    p.add_argument("-o", "--output", help="for export and repace: write to this file instead of stdout")
     p.add_argument("--approval", help="for apply: the athlete's approval token")
     p.set_defaults(handler=cmd_plan)
 

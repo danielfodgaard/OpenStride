@@ -18,6 +18,10 @@ Read the report. Then hold each finding against what the analyst could not weigh
 
 You may disagree with the analyst. It has the numbers, you have the athlete.
 
+The report also answers two standing questions every night: the weekly volume the athlete has handled without missed sessions, and what came before their worst quality sessions. An answer that stands as it did is not news. Tell them when one has moved in a way they can use: a new highest volume held, a coming week that goes past it, something before bad sessions that held up and that they could change. Keep what is lasting in your notes under Response to training, with the date and how many weeks or sessions it rests on.
+
+When a finding is about the plan's paces, follow the update-paces skill.
+
 ## Then one of three
 
 - **Nothing to act on or tell.** Most days. Reply `SILENT`.

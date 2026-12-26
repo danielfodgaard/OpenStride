@@ -8,7 +8,7 @@ from datetime import date
 from pathlib import Path
 from typing import BinaryIO
 
-from app import analyst, cards, clock, garmin, hub as hub_module, mirror, plan, providers, workspace
+from app import analyst, cards, clock, garmin, hub as hub_module, metrics, mirror, plan, providers, workspace
 from app.hub import hub
 from app.providers import ProviderError
 
@@ -79,6 +79,7 @@ def source_sync(role: str, since: str | None = None) -> dict:
             result["calendar_changes"] = mirror.drift()
         except ProviderError as error:
             result["notes"].append(f"The calendar was not checked: {error}")
+    metrics.try_refresh()
     hub.stream.publish("data_changed")
     return result
 

@@ -248,6 +248,8 @@ def proposal_card(id: str = "", **_) -> dict:
         "changes": [c.model_dump() for c in proposal.changes], "warnings": proposal.warnings, "author": proposal.author,
         "created_at": proposal.created_at, "decided_at": proposal.decided_at, "decision_note": proposal.decision_note,
         "diff": plan.diff(None if proposal.kind == "new_plan" else base, proposal.doc),
+        "paces": {"before": base.paces.model_dump(), "after": proposal.doc.paces.model_dump()}
+        if proposal.kind == "change" and base and base.paces != proposal.doc.paces else None,
         "plan": {
             "goal": proposal.doc.request.goal_description, "race_date": proposal.doc.request.race_date.isoformat(),
             "weeks": len(proposal.doc.plan.weeks), "summary": proposal.doc.plan.summary, "paces": proposal.doc.paces.model_dump(),

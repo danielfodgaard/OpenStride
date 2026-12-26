@@ -30,7 +30,7 @@ from pydantic import BaseModel
 from starlette.background import BackgroundTask
 from starlette.datastructures import UploadFile
 
-from app import agent_api, analyst, cards, clock, config, hub as hub_module, logsafe, migrate, mirror, nutrition, ops, plan, providers, spool, triggers, workspace
+from app import agent_api, analyst, cards, clock, config, hub as hub_module, logsafe, metrics, migrate, mirror, nutrition, ops, plan, providers, spool, triggers, workspace
 from app.agent import CLEAR, Agent, make_runtime
 from app.hub import hub
 from app.providers import ProviderError
@@ -292,7 +292,7 @@ def take_files(files: list[tuple[str, BinaryIO]]) -> list[str]:
         keys = result.get("new", []) + result.get("updated", [])
         triggers.handle_sync(hub, {"new": keys}, workspace.settings(), announce=False)
         where = ", ".join(f"activities/{key}.json" for key in keys) or "nothing new appeared yet; the provider may still be processing it"
-        lines.append(f"(The athlete attached {', '.join(recordings)}, sent to {provider.name} and synced: {where}.)")
+        lines.append(f"(The athlete attached {', '.join(recordings)}, sent to {provider.name} and synced: {where}.)" + triggers.paces_note(keys))
     return lines
 
 
@@ -359,6 +359,7 @@ def approve_and_send(proposal_id: str) -> dict:
             sent = mirror.push_calendar(doc)
         except ProviderError as error:
             sent["notes"].append(f"The calendar was not updated: {error}")
+    metrics.try_refresh()  # the plan they are measured against has changed
     return {"proposal": proposal, "calendar": sent}
 
 

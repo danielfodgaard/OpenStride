@@ -145,6 +145,7 @@ data/
   journal/
     2026-11-05.md                        what the agent did and concluded that day: the review it wrote, what it asked, what it noticed
     weeks/2026-W45.md                    the weekly review
+  metrics/                   DERIVED: computed by code at every sync and before the nightly check, never a source: summary.json, runs.jsonl, weeks.jsonl, days.jsonl
   reports/                   authored by the analyst: one folder per run, with the report, its charts and the scripts that made them
     2026-11-06T10-40_easy-pace-drift/
   outbox/                                cards the agent asked to show, consumed by the server (see Cards)

@@ -9,7 +9,7 @@ There is no form. You find out what the plan needs by talking, and you ask only 
 
 ## 1. What you already know
 
-Read `athlete/memory.md`, `athlete/profile.yaml`, the last months of `activities/index.jsonl` and, if there was one, the old `plan/request.json`. A recent race or hard effort, typical weekly volume, the longest recent run and the days they usually train are often all in the record. Say what you found and let them correct it.
+Read `athlete/memory.md`, `athlete/profile.yaml`, the last months of `activities/index.jsonl` and, if there was one, the old `plan/request.json`. A recent race or hard effort, typical weekly volume, the longest recent run and the days they usually train are often all in the record. `openstride paces` lists the best recent efforts and `openstride metrics volume` the weekly volume they have handled. Say what you found and let them correct it.
 
 ## 2. What you need
 
@@ -20,6 +20,7 @@ The request, which becomes `plan/request.json`:
 | `goal_description` | The goal in their words |
 | `race_distance_km`, `race_date`, `goal_time` | The race. `goal_time` is null for "best effort". The race must be 3 to 24 weeks out |
 | `recent_race_distance_km`, `recent_race_time` | A recent race or all-out effort, for the reference paces. From the record if it has one |
+| `recent_race_date` | The day of that race, YYYY-MM-DD. Leave it out when they don't know; with it, the app can tell when the paces grow old |
 | `current_weekly_km`, `longest_recent_run_km` | From the last four weeks of the record |
 | `runs_per_week`, `available_days`, `long_run_day` | Days are Mon..Sun. `available_days` must hold at least `runs_per_week` days and include the long-run day |
 | `experience` | beginner, intermediate or advanced |

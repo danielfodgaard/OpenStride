@@ -21,7 +21,7 @@ from app import config
 
 GATED = ("plan",)
 RECORDED = ("activities", "wellness", "athlete/profile.yaml")
-SERVER_ONLY = (".git", ".claude", ".gitignore", "GUIDE.md", "proposals", "reports")
+SERVER_ONLY = (".git", ".claude", ".gitignore", "GUIDE.md", "proposals", "reports", "metrics")
 PROTECTED = GATED + RECORDED + SERVER_ONLY
 TRACKED_PROTECTED = tuple(p for p in PROTECTED if p != ".git")
 AUTHORED_DIRS = ("athlete", "notes", "checkins", "journal", "journal/weeks", "nutrition", "nutrition/log", "scratch")
@@ -380,7 +380,7 @@ def init() -> None:
     with lock():
         if not (root() / ".git").exists():
             git("init", "-q", "-b", "main")
-        for folder in AUTHORED_DIRS + ("plan", "proposals", "activities", "wellness", "reports"):
+        for folder in AUTHORED_DIRS + ("plan", "proposals", "activities", "wellness", "reports", "metrics"):
             (root() / folder).mkdir(parents=True, exist_ok=True)
         install_guide()
         if not (root() / "settings.yaml").exists():
