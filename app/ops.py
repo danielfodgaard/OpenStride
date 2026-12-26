@@ -3,8 +3,10 @@
 These are the only doors out of the workspace: a card into the stream, a draft in front of the athlete,
 the provider, the analyst. None of them writes the plan.
 """
+import shutil
 from datetime import date
 from pathlib import Path
+from typing import BinaryIO
 
 from app import analyst, cards, clock, garmin, hub as hub_module, mirror, plan, providers, workspace
 from app.hub import hub
@@ -182,11 +184,17 @@ def usage(role: str) -> dict:
     return hub_module.usage() | {"monthly_cap_usd": workspace.settings()["budget"]["monthly_usd"]}
 
 
-def save_upload(name: str, content: bytes) -> str:
-    """A file the athlete dropped into the chat, kept where the agent can read it. Returns its workspace path."""
+def save_upload(name: str, content: BinaryIO) -> str:
+    """A file the athlete dropped into the chat, kept where the agent can read it. Returns its workspace path.
+    Copied in pieces, because it can be of any size."""
     safe = "".join(c if c.isalnum() or c in "._-" else "_" for c in Path(name).name)[-80:] or "upload"
     folder = workspace.root() / "scratch" / "uploads"
     folder.mkdir(parents=True, exist_ok=True)
-    target = folder / f"{clock.now():%Y%m%d-%H%M%S}_{safe}"
-    workspace.write_file(target, content)
+    stamp, count = f"{clock.now():%Y%m%d-%H%M%S}", 1
+    target = folder / f"{stamp}_{safe}"
+    while target.exists():  # a phone calls every photo image.jpg
+        count += 1
+        target = folder / f"{stamp}-{count}_{safe}"
+    with open(target, "xb") as file:
+        shutil.copyfileobj(content, file)
     return target.relative_to(workspace.root()).as_posix()

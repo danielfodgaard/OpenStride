@@ -172,9 +172,9 @@ def targets() -> list[Target]:
     return sorted((parse(Target, row, "A target in nutrition/targets.json") for row in rows), key=lambda target: target.date)
 
 
-def target_on(day: date) -> Target | None:
+def target_on(day: date, known: list[Target] | None = None) -> Target | None:
     """The targets that held on a day: the latest set on or before it."""
-    return next((target for target in reversed(targets()) if target.date <= day), None)
+    return next((target for target in reversed(targets() if known is None else known) if target.date <= day), None)
 
 
 # --- reading what the coach typed --------------------------------------------------------------
@@ -344,6 +344,98 @@ def day_view(day: date) -> dict:
 
 def logged(day: date) -> bool:
     return log_path(day).exists()
+
+
+# --- over time ---------------------------------------------------------------------------------
+def mean(values: list[float]) -> float:
+    return sum(values) / len(values)
+
+
+def day_calories(day: date, by_id: dict[str, Food], known: list[Target]) -> dict:
+    """A day's calories against the goal of that day. No calories when no food was logged, which is not a day of zero."""
+    target = target_on(day, known)
+    view = {"date": day.isoformat(), "kcal": None, "target_kcal": round(target.kcal) if target else None, "problems": []}
+    try:
+        eaten = [entry_view(entry, by_id, view["problems"])[1] for entry in load_log(day).entries if entry.kind == "food"]
+    except NutritionError as error:
+        return view | {"problems": [str(error)]}
+    return view | {"kcal": round(total(eaten)["kcal"]) if eaten else None}
+
+
+def calorie_weeks(today: date) -> list[dict]:
+    """Each week with food logged, and this one, newest first. A week's averages leave out today, which is not over."""
+    by_id, known = {food.id: food for food in foods()}, targets()
+    this_week = today - timedelta(days=today.weekday())
+    starts = {this_week}
+    for path in (folder() / "log").glob("*.json"):
+        try:
+            day = date.fromisoformat(path.stem)
+        except ValueError:
+            continue
+        if day <= today:
+            starts.add(day - timedelta(days=day.weekday()))
+    weeks = []
+    for start in sorted(starts, reverse=True):
+        days = [day_calories(start + timedelta(days=n), by_id, known) for n in range(7) if start + timedelta(days=n) <= today]
+        if start != this_week and not any(day["kcal"] is not None or day["problems"] for day in days):
+            continue
+        over = [day for day in days if day["kcal"] is not None and day["date"] != today.isoformat()]
+        aims = [day["target_kcal"] for day in over]
+        weeks.append({
+            "start_date": start.isoformat(), "end_date": (start + timedelta(days=6)).isoformat(), "current": start == this_week,
+            "days_logged": sum(day["kcal"] is not None for day in days), "days_averaged": len(over),
+            "average_kcal": round(mean([day["kcal"] for day in over])) if over else None,
+            "average_target_kcal": round(mean(aims)) if aims and None not in aims else None,
+            "days": days[::-1],
+        })
+    return weeks
+
+
+WEIGHT_WEEKS = 12
+
+
+def weight_view(today: date) -> dict | None:
+    """Weight as the provider has it, in seven-day averages, because one morning's figure moves with water and food."""
+    rows = [(date.fromisoformat(day["date"]), day["weight_kg"]) for day in mirror.wellness(newest=today.isoformat()) if day.get("weight_kg")]
+    if not rows:
+        return None
+
+    def average(end: date) -> float | None:
+        values = [kg for day, kg in rows if end - timedelta(days=7) < day <= end]
+        return round(mean(values), 1) if values else None
+
+    def since(day: date) -> dict | None:
+        """The change from the seven days that began on a day."""
+        then = average(day + timedelta(days=6))
+        return None if then is None else {"date": day.isoformat(), "kg": then, "change_kg": round(now - then, 1)}
+
+    (first, _), (latest, latest_kg) = rows[0], rows[-1]
+    now = average(latest)
+    by_week: dict[date, list[float]] = {}
+    for day, kg in rows:
+        by_week.setdefault(day - timedelta(days=day.weekday()), []).append(kg)
+    weeks = []
+    for start, values in sorted(by_week.items()):
+        kg = round(mean(values), 1)
+        weeks.append({"start_date": start.isoformat(), "kg": kg, "days": len(values), "change_kg": round(kg - weeks[-1]["kg"], 1) if weeks else None})
+    return {
+        "latest": {"date": latest.isoformat(), "kg": round(latest_kg, 1)}, "average_kg": now,
+        "four_weeks": since(latest - timedelta(days=34)),
+        "start": since(first) if latest - first > timedelta(days=34) else None,
+        "weeks": weeks[-WEIGHT_WEEKS:][::-1],
+    }
+
+
+def overview() -> dict:
+    """The nutrition page: today against the goal, the goal and how it changed, the calories day by day, and the weight."""
+    today = clock.today()
+    now, view = target_on(today), day_view(today)
+    return {
+        "today": {key: view[key] for key in ("date", "totals", "against", "estimated_share", "problems")} | {"logged": bool(view["meals"])},
+        "goal": now.model_dump(mode="json") if now else None,
+        "goals": [target.model_dump(mode="json") for target in reversed(targets())],
+        "weeks": calorie_weeks(today), "weight": weight_view(today),
+    }
 
 
 # --- what the coach does -----------------------------------------------------------------------

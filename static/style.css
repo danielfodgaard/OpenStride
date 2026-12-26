@@ -76,10 +76,12 @@ a { color: var(--accent); }
   min-height: 52px; background: var(--panel); border-bottom: 1px solid var(--rule);
 }
 .brand { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font: 700 21px/1 var(--font-display); color: var(--ink); }
-.brand svg { width: 32px; height: 32px; }
+.brand svg { width: 32px; height: 32px; flex: none; }
 .appbar-actions { display: flex; gap: 4px; }
 .appbar button, .brand { white-space: nowrap; }
 @media (max-width: 480px) { .appbar { gap: 4px; } .appbar-actions { gap: 0; } .appbar button { padding: 8px 9px; } .brand { font-size: 19px; gap: 6px; } .brand svg { width: 26px; height: 26px; } }
+
+@media (max-width: 430px) { .brand-name { display: none; } .appbar { padding-left: 10px; padding-right: 6px; } }  /* the buttons need the room */
 
 /* Buttons */
 button, .button {
@@ -246,7 +248,16 @@ a.out { justify-self: start; color: var(--accent); }
 .strip.wide .v { white-space: nowrap; }
 .plain-notes { display: grid; gap: 6px; color: var(--ink-2); font-size: 15px; }
 .phase-head { margin-top: 10px; }
-.card-body.day h4, .card-body.plan h4 { margin-top: 6px; }
+
+/* The nutrition page */
+.meter { display: block; height: 6px; border-radius: 3px; background: var(--accent-soft); overflow: hidden; }
+.meter > span { display: block; height: 100%; border-radius: 3px; background: var(--accent); }
+.row.calories { justify-content: flex-start; }
+.row.calories .row-meta { margin-left: auto; font-variant-numeric: tabular-nums; }
+.row.calories .row-title { font-variant-numeric: tabular-nums; }
+.row.calories small { font-size: 14px; font-weight: 400; color: var(--ink-3); }
+.row.calories .meter { flex: 0 0 100%; margin: 2px 0 3px; }
+.card-body.day h4, .card-body.plan h4, .card-body.nutrition h4 { margin-top: 6px; }
 .day-nav { justify-content: space-between; border-top: 1px solid var(--grid); padding-top: 6px; }
 
 /* The composer */
@@ -263,6 +274,8 @@ a.out { justify-self: start; color: var(--accent); }
 .drawer-body { display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr); }
 .facts, .files { list-style: none; padding: 0; display: grid; gap: 4px; font-size: 14px; color: var(--ink-2); }
 .files { gap: 0; }
+.foods { list-style: none; padding: 0; font-size: 15px; }
+.foods li { display: grid; padding: 8px 0; border-top: 1px solid var(--grid); }
 
 /* Sheets */
 .sheet {

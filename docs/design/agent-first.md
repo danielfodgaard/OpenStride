@@ -201,7 +201,7 @@ A wrong fact in the record is fixed at the source, on the provider, and comes ba
 
 **Showing things** (the only way to put a card in the stream):
 
-- `openstride show week [N|this|next]`, `show session <key>`, `show activity <id>`, `show day [date]`, `show plan`
+- `openstride show week [N|this|next]`, `show session <key>`, `show activity <id>`, `show day [date]`, `show plan`, `show nutrition`
 - `openstride show table --from <file.json>` for ad-hoc analysis: a table from data the agent computed. There is no chart card: the app draws no charts of its own, and the activity and day cards link to the provider's page, which has them
 - `openstride ask "Which day suits you?" --options Tue Wed Thu` : a choice card, when a question is better tapped than typed
 
@@ -302,7 +302,7 @@ One screen. The current five tabs, the forms and the menus go.
 
 **The input** is one text box, with the phone keyboard's dictation for voice, a file drop for a .fit the watch did not upload, and a photo drop for a race bib or a screenshot of a workout the athlete wants copied.
 
-**What the athlete can still do without the agent:** approve or reject a proposal, read cards, scroll the stream, and open a *Data* drawer that lists the workspace files read-only, with the git log. The drawer is for trust and debugging. It is not navigation.
+**What the athlete can still do without the agent:** approve or reject a proposal, read cards, scroll the stream, open the plan and the nutrition page, and open a *Data* drawer that shows the food bank and lists the workspace files read-only, with the git log. The drawer is for trust and debugging. It is not navigation.
 
 **Offline:** not supported. The page needs the server; `static/sw.js` only retires the service worker earlier versions installed.
 

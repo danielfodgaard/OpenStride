@@ -5,6 +5,7 @@ from app import config, workspace
 from app.agent import coach_policy, system_prompt
 from app.runtime import claude_sdk
 from app.runtime.base import TurnRequest, describe
+from tests.conftest import run
 
 
 def request(ws, **changes) -> TurnRequest:
@@ -90,3 +91,22 @@ def test_the_prompts_are_whole(ws):
     coach, analyst = system_prompt("coach"), system_prompt("analyst")
     assert "You cannot change the plan" in coach and "# The OpenStride workspace" in coach and "{{PROVIDER}}" not in coach
     assert "data scientist" in analyst and "openstride plan draft" in analyst
+
+
+def test_a_photo_the_agent_reads_is_not_cut_off_by_the_sdk_s_buffer(ws, monkeypatch):
+    """The harness hands a photo back as one message, and the SDK ends the turn when a message is over its buffer."""
+    import claude_agent_sdk
+
+    given = []
+
+    async def query(prompt, options):
+        given.append(options)
+        return
+        yield
+
+    async def turn():
+        return [event async for event in claude_sdk.ClaudeSdk().run(request(ws))]
+
+    monkeypatch.setattr(claude_agent_sdk, "query", query)
+    assert run(turn())[-1][0] == "result"
+    assert given[0].max_buffer_size > 1_000_000_000

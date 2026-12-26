@@ -190,6 +190,15 @@ def nutrition_view(day: date) -> dict | None:
         return {"error": str(error)}
 
 
+def nutrition_card(**_) -> dict:
+    """Food and weight over time, the way the plan card is the training over time."""
+    try:
+        view = nutrition.overview()
+    except nutrition.NutritionError as error:
+        raise CardError(f"The food log can't be read: {error}") from error
+    return view | {"link": provider_link("wellness")}
+
+
 def day_card(**args) -> dict:
     """One day in one place: what the coach said that morning, what the athlete reported, what was planned, done and eaten."""
     today = clock.today()
@@ -275,7 +284,7 @@ def choice_card(data=None, **_) -> dict:
 
 BUILDERS = {
     "week": week_card, "session": session_card, "activity": activity_card, "activities": activities_card,
-    "day": day_card, "plan": plan_card, "proposal": proposal_card, "report": report_card,
+    "day": day_card, "plan": plan_card, "nutrition": nutrition_card, "proposal": proposal_card, "report": report_card,
     "table": table_card, "choice": choice_card,
 }
 STATIC = ("table", "choice")  # their data is what the agent computed, kept with the event

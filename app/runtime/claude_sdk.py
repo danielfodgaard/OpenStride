@@ -183,6 +183,7 @@ class ClaudeSdk:
             add_dirs=[str(policy.workspace)] if policy.role == "analyst" else [],
             settings=json.dumps(harness_settings(request)),
             stderr=keep,
+            max_buffer_size=sys.maxsize,  # a photo the agent reads comes back as one message; the SDK's default ends the turn at 1 MB
         )
         result = {"session_id": request.session_id, "usage": {}, "cost_usd": 0.0, "error": "", "turns": 0}
         try:

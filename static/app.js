@@ -358,8 +358,33 @@ async function openFile(path) {
   if (!peek.open) peek.showModal();
 }
 
+// The food bank: every food the coach has kept, under the athlete's own names for it.
+function foodBank(bank) {
+  const fold = el("details");
+  fold.open = true;
+  fold.append(el("summary", bank.error ? "Food bank" : `Food bank (${bank.foods.length})`));
+  if (bank.error) fold.append(el("p", bank.error, "notice"));
+  else if (!bank.foods.length) fold.append(el("p", "No foods yet. Tell your coach what you eat, or send a photo of a label, and the food is kept here.", "muted"));
+  else {
+    const list = el("ul", null, "foods");
+    for (const food of bank.foods) {
+      const item = el("li");
+      const [name, ...others] = food.names;
+      item.append(el("strong", name));
+      if (others.length) item.append(el("span", `also: ${others.join(", ")}`, "muted"));
+      item.append(el("span", `${Math.round(food.kcal)} kcal · ${food.carbs_g} g carbs · ${food.protein_g} g protein · ${food.fat_g} g fat`));
+      item.append(el("span", [food.piece_g ? `one is ${food.piece_g} g` : "", food.source === "label" ? "from the label" : "general figures", food.note].filter(Boolean).join(" · "), "muted"));
+      list.append(item);
+    }
+    fold.append(el("p", "Per 100 g. To change one, tell your coach.", "muted"), list);
+  }
+  return fold;
+}
+
 async function loadDrawer() {
-  const [status, listing, log] = await Promise.all([api("/api/status"), api("/api/files"), api("/api/log?limit=15")]);
+  const [status, listing, log, bank] = await Promise.all([
+    api("/api/status"), api("/api/files"), api("/api/log?limit=15"), api("/api/foods").catch((error) => ({ error: error.message })),
+  ]);
   const box = el("div", null, "drawer-body");
   box.append(el("h2", "Your data"));
   const provider = status.provider;
@@ -385,7 +410,7 @@ async function loadDrawer() {
   const backup = el("a", "Download backup", "button");
   backup.href = "/api/backup";
   actions.append(backup);
-  box.append(actions);
+  box.append(actions, foodBank(bank));
 
   const groups = new Map();
   for (const file of listing.files) {
@@ -422,6 +447,7 @@ async function loadDrawer() {
 }
 
 $("plan-button").addEventListener("click", () => ctx.peek("plan", {}));
+$("nutrition-button").addEventListener("click", () => ctx.peek("nutrition", {}));
 
 // Starting over: the coach saves what matters first, then the page empties. Nothing in the data is removed.
 $("clear-button").addEventListener("click", () => {
