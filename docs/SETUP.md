@@ -51,7 +51,7 @@ Then:
     docker compose up -d --force-recreate
     docker compose exec openstride openstride doctor
 
-`doctor` should now say `sandbox: on, in the form a container allows`. In that form the shell is confined to what the agent authors and has no network, but it can still see the other processes in the container, your API key in the server's environment among them. With no network it has nowhere to send it.
+`doctor` should now say `sandbox: on, in the form a container allows`. In that form the shell is confined to what the agent authors and has no network, but it can still see the other processes in the container, your API key in the server's environment among them. The shell has no network to send it anywhere. The coach's web search and fetch are outside the shell, so what stands between a key and the web in this form is the check on commands and the coach following its instructions, not the OS.
 
 If `doctor` still says OFF, its line gives bubblewrap's reason. On a host with AppArmor, add `- apparmor=unconfined` under `security_opt` and recreate.
 

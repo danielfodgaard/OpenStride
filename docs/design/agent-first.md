@@ -185,7 +185,7 @@ A wrong fact in the record is fixed at the source, on the provider, and comes ba
 - `openstride plan apply <proposal-id> --approval <token>` : the gate. Refuses without a valid token, refuses if the plan moved since the proposal was based, re-validates against today, writes `plan/`, commits, pushes the changed sessions to the intervals.icu calendar
 - `openstride plan history`, `openstride plan show --version N` : thin wrappers over git
 
-**The provider** (the only network the agent has; the commands are the same whichever provider is active):
+**The provider** (the only network the agent's commands have; the commands are the same whichever provider is active):
 
 - `openstride source sync [--since …]` : pull activities, wellness and athlete settings into the mirror; prints what is new
 - `openstride source streams <activity-id>` : fetch and cache one activity's recording
@@ -389,8 +389,8 @@ Levers, all settings: the model per role (main, triggers, subagents), effort per
 ## Security
 
 - **The API keys** (Anthropic, the provider's) stay in the server's environment and `data/secrets/`, outside the workspace. The agent's shell never sees them; the CLI's `source` commands run through the server.
-- **The shells** are confined to the workspace directory and have no network except through `openstride source`, and for the analyst only when a run opts into the web. In the container setup that is a container boundary; bare, it is the hook denying paths outside the workspace plus a user-level sandbox where the platform offers one. This is the athlete's own data on the athlete's own machine, so the threat is a mistake, not an attacker, but the plan, the record and the secrets are protected as if it were.
-- **Injection** through data: activity names and descriptions arrive from the provider and can contain anything, and a web-enabled analyst run reads pages nobody vetted. The guide says both are data. The only consequential action, a plan change, waits for the athlete anyway; the record cannot be written by any agent; and everything authored is in git.
+- **The shells** are confined to the workspace directory and have no network except through `openstride source`. In the container setup that is a container boundary; bare, it is the hook denying paths outside the workspace plus a user-level sandbox where the platform offers one. This is the athlete's own data on the athlete's own machine, so the threat is a mistake, not an attacker, but the plan, the record and the secrets are protected as if it were. The web is not reached from a shell: the coach has the harness's search and fetch tools, the analyst only when a run opts in, and the check before each call refuses an address on this machine or its network.
+- **Injection** through data: activity names and descriptions arrive from the provider and can contain anything, and the coach, or a web-enabled analyst run, reads pages nobody vetted. The guide says both are data. The only consequential action, a plan change, waits for the athlete anyway; the record cannot be written by any agent; and everything authored is in git. What is left is a leak: an agent that reads both the athlete's data and the open web could be talked into putting one into a request to the other. The guide forbids it (a search names the subject, never the athlete), the secrets are refused by the check, and the shell has no network, but nothing can prove that a search query says nothing personal.
 - **Password and network exposure** stay as today: localhost or Tailscale, a password beyond that, refusal to start open without one.
 
 ## What stays, what goes
@@ -429,6 +429,6 @@ Each phase ships on its own and leaves the current app working until the last on
 - **How much to show without asking.** The glance header is the minimum. A tap on "this week" could open a week card without a message. That is still the agent's data and renderer; it is only a question of whether a tap counts as a message.
 - **File uploads.** Keep the drop-a-`.fit` path (forwarded to intervals.icu) or require every activity to come through intervals.icu?
 - **Hosted later.** The workspace and CLI design ports to a managed sandbox per athlete without change, and the analyst is the natural first thing to host. Whether that is the hosted version, and what it would cost per athlete, is a separate decision.
-- **The analyst's web access.** Off by default, on per run. Should some runs, such as a shoe question, turn it on without asking, or should the athlete always be told first?
+- **The analyst's web access.** Off by default, on per run, and the coach decides. The coach itself always has search and fetch, because most lookups (a race's cut-off, a shoe) are one question and not a research run.
 - **The neutral shape.** How thin to keep it. Every field promoted out of `source` is one every provider must supply or leave empty; every field left in `source` is one the agent must learn per provider from the guide. The draft leans thin.
 - **The local provider.** Whether to keep the current parsers alive as one from the start, or add it later when someone asks for a no-cloud setup.

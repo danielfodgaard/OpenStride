@@ -103,12 +103,12 @@ Nutrition (the nutrition skill says when to use which; every total is added up b
 - `openstride nutrition day [YYYY-MM-DD|today|yesterday]`: the day added up: meals, totals against the targets, the estimated share, calories burned (training from the watch, resting from the athlete) and the balance. There is a balance only on a day with a resting figure.
 
 The analyst and housekeeping:
-- `openstride analyse "<question>" [--context "…"] [--web]`: hands a question to the analyst, who computes over the data in a sandbox and returns a summary and a report. It can take minutes: run it with a long timeout (up to 10 minutes); if it is still running, end your turn and you are briefed when it is done. Use it for trends across many runs, anything from the recordings of more than a few activities, a plan from scratch, a block review, research that needs the web.
+- `openstride analyse "<question>" [--context "…"] [--web]`: hands a question to the analyst, who computes over the data in a sandbox and returns a summary and a report. It can take minutes: run it with a long timeout (up to 10 minutes); if it is still running, end your turn and you are briefed when it is done. Use it for trends across many runs, anything from the recordings of more than a few activities, a plan from scratch, a block review, research across many web pages (`--web` lets that run search and read them).
 - `openstride reports`, `openstride usage`
 - `openstride settings get [key]`, `openstride settings set triggers.morning_brief true`
 - `openstride commit -m "…"`: names this turn's commit. `openstride restore <path> --from <commit>` puts back a file you authored.
 
-There is no network in the shell, and git is read-only for you: the server commits your changes when your turn ends.
+There is no network in the shell: the web is reached only with the web search and fetch tools, which the coach always has and an analyst run has when it was started with `--web`. Git is read-only for you: the server commits your changes when your turn ends.
 
 ## Reading the record
 

@@ -2,12 +2,13 @@
 import pytest
 
 from app import workspace
+from app.agent import coach_policy
 from app.runtime.hooks import Policy, check
 
 
 @pytest.fixture
 def coach(demo_ws) -> Policy:
-    return Policy(role="coach", workspace=workspace.root(), cwd=workspace.root(), secrets=(str(workspace.state()), "approval_key"))
+    return coach_policy()
 
 
 @pytest.fixture
@@ -18,6 +19,10 @@ def analyst(demo_ws, tmp_path) -> Policy:
 
 
 ALLOWED = [
+    ("WebSearch", {"query": "Copenhagen Marathon 2027 cut-off time"}),
+    ("WebFetch", {"url": "https://www.copenhagenmarathon.dk/en/course", "prompt": "the cut-off"}),
+    ("WebFetch", {"url": "example.com/shoes", "prompt": "the drop"}),
+    ("WebFetch", {"url": "https://1.1.1.1/", "prompt": "x"}),
     ("Write", {"file_path": "journal/2026-11-25.md"}),
     ("Edit", {"file_path": "athlete/memory.md"}),
     ("Write", {"file_path": "notes/abc/review.md"}),
@@ -85,7 +90,22 @@ DENIED = [
     ("Bash", {"command": "env"}, "secrets"),
     ("Bash", {"command": "cd journal && set"}, "secrets"),
     ("Bash", {"command": "python3 -c 'import os; print(os.environ)'"}, "secrets"),
-    ("WebSearch", {"query": "best shoes"}, "no web access"),
+    ("WebSearch", {"query": "what is approval_key in openstride"}, "secrets"),
+    ("WebFetch", {"url": "https://example.com/?k=session_secret", "prompt": "x"}, "secrets"),
+    ("WebFetch", {"url": "http://localhost:8000/api/proposals/x/approve"}, "public web"),
+    ("WebFetch", {"url": "http://127.0.0.1:8000/"}, "public web"),
+    ("WebFetch", {"url": "http://127.1:8000/"}, "public web"),
+    ("WebFetch", {"url": "http://2130706433/"}, "public web"),
+    ("WebFetch", {"url": "http://[::1]:8000/"}, "public web"),
+    ("WebFetch", {"url": "http://[::ffff:127.0.0.1]/"}, "public web"),
+    ("WebFetch", {"url": "http://192.168.1.1/"}, "public web"),
+    ("WebFetch", {"url": "http://100.101.102.103/"}, "public web"),
+    ("WebFetch", {"url": "http://169.254.169.254/latest/meta-data/"}, "public web"),
+    ("WebFetch", {"url": "https://openstride.tail1234.ts.net/api/messages"}, "public web"),
+    ("WebFetch", {"url": "http://openstride:8000/"}, "public web"),
+    ("WebFetch", {"url": "https://example.com@127.0.0.1/"}, "public web"),
+    ("WebFetch", {"url": "file:///etc/passwd"}, "public web"),
+    ("WebFetch", {"url": ""}, "public web"),
     ("NotARealTool", {}, "not part of this workspace"),
 ]
 
@@ -118,4 +138,6 @@ def test_the_analyst_writes_only_in_its_own_folder(analyst):
 def test_the_analyst_gets_the_web_only_when_the_run_was_given_it(analyst):
     from dataclasses import replace
 
+    assert "no web access" in check(analyst, "WebSearch", {"query": "carbon plate shoes durability"})
+    assert "public web" in check(replace(analyst, web=True), "WebFetch", {"url": "http://localhost:8000/"})
     assert check(replace(analyst, web=True), "WebSearch", {"query": "carbon plate shoes durability"}) is None

@@ -123,8 +123,8 @@ def environment(request: TurnRequest) -> dict:
     if sandbox_level() == "strong":
         # Keeps the Anthropic key out of the shell's environment. The harness does this only under the full sandbox:
         # in the container form the shell can read /proc, where the key is visible anyway. There, and with no sandbox,
-        # the tool-call check refuses commands that read the environment (hooks.ENVIRONMENT), and there is no network
-        # in the container form to send a key anywhere.
+        # the tool-call check refuses commands that read the environment (hooks.ENVIRONMENT), and the shell has
+        # no network in the container form to send a key anywhere (the web tools are the harness's, outside the shell).
         env["CLAUDE_CODE_SUBPROCESS_ENV_SCRUB"] = "1"
     return env | request.env
 

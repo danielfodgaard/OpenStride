@@ -40,7 +40,7 @@ class Item:
 
 def coach_policy() -> Policy:
     state = workspace.state()
-    return Policy(role="coach", workspace=workspace.root(), cwd=workspace.root(), secrets=(str(state), "approval_key", "session_secret"))
+    return Policy(role="coach", workspace=workspace.root(), cwd=workspace.root(), secrets=(str(state), "approval_key", "session_secret"), web=True)
 
 
 def coach_spool() -> Path:
