@@ -122,9 +122,9 @@ The server refuses to listen beyond localhost with no password, because it holds
 | Setting | Default | |
 |---|---|---|
 | `triggers.new_activity`, `week_end`, `plan_end`, `calendar_drift` | on | A review when a run arrives, a look back when a week ends, a report after the race, a question when the calendar was edited |
-| `triggers.morning_brief`, `morning_brief_time` | off, 07:30 | The morning status on the day's overview: how you come into the day from the provider's numbers, and what the day asks |
+| `triggers.morning_brief`, `morning_brief_time` | off, 07:30 | The morning status on the day's overview: how you come into the day from the provider's numbers, what the day asks, and what the nightly check found, or that it found nothing new |
 | `triggers.wellness_signal`, `block_review` | off | A question when resting HR, HRV, sleep or form departs from your own baseline; a computed review every four weeks |
-| `triggers.nightly_analysis`, `nightly_analysis_time` | on, 03:00 | The analyst goes over all the data for a reason to improve the plan and reports to the coach, who takes it up when quiet hours end. One analyst run a day, so the largest regular cost. It needs a plan, and the server running at some point in the three hours from that time |
+| `triggers.nightly_analysis`, `nightly_analysis_time` | on, 03:00 | The analyst goes over all the data for a reason to improve the plan and reports to the coach, who takes it up in the morning brief, or when quiet hours end if that is off. One analyst run a day, so the largest regular cost. It needs a plan, and the server running at some point in the three hours from that time |
 | `quiet_hours` | 21:30 to 07:00 | Everything but a new activity waits for morning |
 | `budget.monthly_usd` | 0 (no cap) | The agent's own check-ins pause when the month reaches it; it still answers you |
 | `models`, `effort` | Claude Opus 5.5 for the coach and the analyst | A stronger or cheaper model is one line |
