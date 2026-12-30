@@ -13,7 +13,7 @@ from app import analyst, ops
 from app.hub import hub
 
 REPORTER = "reporter"  # an analyst whose run reports to the coach and to nobody else (the nightly check)
-COACH_ONLY = {"source_upload", "source_wellness", "source_log", "source_push", "source_sync", "commit", "restore", "analyse"}
+COACH_ONLY = {"source_upload", "source_wellness", "source_log", "source_push", "source_sync", "commit", "restore", "plan_outcome", "analyse"}
 
 
 class ShowBody(BaseModel):

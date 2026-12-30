@@ -134,6 +134,9 @@ function session(data, ctx) {
   return box;
 }
 
+const FEEL = { 1: "Strong", 2: "Good", 3: "Normal", 4: "Poor", 5: "Weak" };
+const painStat = (entry) => stat(entry.where === "general" ? "Pain" : `Pain, ${entry.where}`, String(entry.score), "/ 10");
+
 function activity(data) {
   const box = el("div", null, "card-body");
   box.append(head(nameOf(data), dateText(data.date, { weekday: "long", day: "numeric", month: "long" })));
@@ -145,6 +148,9 @@ function activity(data) {
     data.avg_hr ? stat("Heart rate", String(data.avg_hr), data.max_hr ? `max ${data.max_hr}` : "") : null,
     data.load !== null && data.load !== undefined ? stat("Load", String(Math.round(data.load))) : null,
     data.rpe ? stat("RPE", String(data.rpe), "/ 10") : null,
+    FEEL[data.feel] ? stat("Feel", FEEL[data.feel]) : null,
+    data.temp_c !== null && data.temp_c !== undefined && data.temp_from === "weather" ? stat("Air", String(Math.round(data.temp_c)).replace("-", "−"), "°C") : null,
+    ...(data.pain || []).map(painStat),
   ));
   if (data.planned && data.planned.title !== data.name) box.append(el("p", `Planned: ${data.planned.title}`, "muted"));
   if (data.intervals?.length) box.append(fold("Laps", "", table(["", "Distance", "Time", "Pace", "HR"], data.intervals.map((lap, i) => [lap.label || lap.type || String(i + 1), km(lap.distance_km), duration(lap.moving_time_s), lap.avg_pace, lap.avg_hr || ""]))));
@@ -312,6 +318,8 @@ function day(data, ctx) {
   if (data.wellness_comments) notes.push(el("p", data.wellness_comments));
   if (notes.length) box.append(el("h4", "Your notes"), ...notes);
 
+  if (data.pain?.length) box.append(el("h4", "Pain"), strip(...data.pain.map((entry) => stat(entry.where === "general" ? "Anywhere" : capital(entry.where), String(entry.score), "/ 10"))));
+
   const measured = Object.entries(data.wellness).filter(([key]) => WELLNESS[key]);
   if (measured.length) box.append(el("h4", "Measured"), strip(...measured.map(([key, value]) => stat(WELLNESS[key][0], String(Number(Number(value).toFixed(1))).replace("-", "−"), WELLNESS[key][1]))));
   if (data.nutrition) box.append(el("h4", "Nutrition"), ...nutrition(data.nutrition));
@@ -408,6 +416,11 @@ function proposal(data, ctx) {
     box.append(paces(data.plan.paces));
   }
   if (data.paces) box.append(paces(data.paces.after, data.paces.before));
+  if (data.expected) {
+    box.append(el("h4", "What it should do"), el("p", data.expected.result));
+    if (!data.outcome) box.append(el("p", `Checked on ${dateText(data.expected.check_on, { weekday: "long", day: "numeric", month: "long" })}`, "muted"));
+    else box.append(mark([{ met: "It did", partly: "It did in part", missed: "It did not", unclear: "Can't be told" }[data.outcome.verdict], { met: "good", missed: "critical" }[data.outcome.verdict] || ""]), el("p", data.outcome.note));
+  }
   for (const warning of data.warnings) box.append(el("p", warning, "notice"));
   const count = data.diff.reduce((n, w) => n + w.entries.length, 0);
   const all = fold(data.kind === "new_plan" ? `All ${data.diff.length} weeks` : `${count} change${count === 1 ? "" : "s"}`);

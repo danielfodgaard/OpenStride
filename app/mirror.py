@@ -15,8 +15,8 @@ from app.providers import ProviderError
 
 FIRST_SYNC_DAYS = 180
 OVERLAP_DAYS = 3  # a watch can upload a run days after it was recorded
-INDEX_FIELDS = ("key", "id", "date", "start_local", "sport", "name", "distance_km", "moving_time_s", "avg_pace", "avg_hr", "load", "rpe", "planned_event_id", "partial")
-SHAPE = "3"  # raised when the neutral activity gains a field: the next sync then goes as far back as the first one did, and writes it all again
+INDEX_FIELDS = ("key", "id", "date", "start_local", "sport", "name", "distance_km", "moving_time_s", "avg_pace", "avg_hr", "load", "rpe", "feel", "planned_event_id", "partial")
+SHAPE = "4"  # raised when the neutral activity gains a field: the next sync then goes as far back as the first one did, and writes it all again
 PUSHED_FIELDS = ("date", "type", "modality", "title", "distance_km", "duration_min", "target_pace", "description", "steps")
 
 

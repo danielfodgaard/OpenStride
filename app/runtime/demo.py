@@ -1,5 +1,6 @@
 """The demo's stand-in for the agent: it reads the message for a word it knows and answers from the cards."""
 import re
+from datetime import timedelta
 
 from app import cards, clock, ops, plan
 from app.runtime.scripted import Scripted
@@ -32,6 +33,7 @@ def move_next_easy():
                 item["day"] = free[0]
                 item["edit_note"] = "Moved at your request"
         draft["changes"] = [{"week": week.week_number, "day": session.day, "summary": f"{session.title} moves to {free[0]}"}]
+        draft["expected"] = {"result": "The run gets done, and the week holds every session it had.", "check_on": (week.start_date + timedelta(days=7)).isoformat(), "measure": "missed_sessions"}
         return draft, session, free[0]
     return None, None, None
 

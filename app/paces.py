@@ -20,6 +20,7 @@ BIG_STEP = 4.0  # more than this is more likely a wrong distance than a change i
 STALE_DAYS = 42
 GAIN_PER_WEEK = 0.25  # VDOT points a runner can expect to gain: about 2 in 8 weeks
 GOAL_TOO_EASY = 1.0  # VDOT points beyond the goal before it is called too easy
+CHECK_DAYS = 21  # new paces have shown whether they fit after three weeks of quality sessions
 NAMED = ("easy", "marathon", "threshold", "interval", "repetition")
 TEST_NAME = re.compile(r"\b(race(?!\s*pace)|parkrun|time[\s-]?trial|tt|benchmark|test)\b", re.I)
 PACE_TEXT = re.compile(r"(\d{1,2}:\d\d)(\s*-\s*(\d{1,2}:\d\d))?")
@@ -242,6 +243,10 @@ def repace(distance_km: float, time: str, day: date, today: date | None = None) 
         "rationale": f"{distance_km:g} km in {time} on {day:%-d %B} puts your fitness at VDOT {new.current_vdot:g}, {direction} from {doc.paces.current_vdot:g}. "
                      f"The {count} runs from tomorrow on move to the paces that go with it. Distances, days and the race stay as they are.",
         "changes": changes,
+        "expected": {
+            "result": "The quality sessions come out within 2% of their new target paces, with at least 90% of the planned work done.",
+            "check_on": min(today + timedelta(days=CHECK_DAYS), max(doc.request.race_date, today + timedelta(days=1))).isoformat(), "measure": "quality",
+        },
         "request": {"recent_race_distance_km": distance_km, "recent_race_time": time, "recent_race_date": day.isoformat()},
         "weeks": weeks,
     }

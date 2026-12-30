@@ -8,7 +8,7 @@ from datetime import date
 from pathlib import Path
 from typing import BinaryIO
 
-from app import analyst, cards, clock, garmin, hub as hub_module, metrics, mirror, plan, providers, workspace
+from app import analyst, cards, clock, garmin, garmin_record, hub as hub_module, metrics, mirror, outcomes, plan, providers, workspace
 from app.hub import hub
 from app.providers import ProviderError
 
@@ -52,6 +52,15 @@ def draft(role: str, payload: dict, new: bool = False) -> dict:
     }
 
 
+def plan_outcome(role: str, proposal: str, verdict: str = "", note: str = "", later: str = "") -> dict:
+    try:
+        found = outcomes.record(proposal, verdict, note, later)
+    except plan.PlanError as error:
+        raise OpError(str(error), error.problems) from error
+    hub.stream.publish("plan_changed")
+    return {"proposal": found.id, "outcome": found.outcome.model_dump() if found.outcome else None, "check_on": found.expected.check_on.isoformat()}
+
+
 def provider_call(action):
     try:
         return action()
@@ -79,6 +88,7 @@ def source_sync(role: str, since: str | None = None) -> dict:
             result["calendar_changes"] = mirror.drift()
         except ProviderError as error:
             result["notes"].append(f"The calendar was not checked: {error}")
+    garmin_record.try_sync(now=True, fill=False)
     metrics.try_refresh()
     hub.stream.publish("data_changed")
     return result

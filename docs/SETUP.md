@@ -22,6 +22,8 @@ OpenStride does not read your watch. A provider does, analyses the recordings, a
 
 **The key** lives only in `.env`. It is never written into the workspace, never shown to the agent's shell, and never sent to Claude.
 
+**RPE and how it felt.** Enter both on the watch when it asks after a run, before you save (on a Garmin: Self Evaluation in the activity's settings). They come in with the activity, so there is nothing to type twice. What you change afterwards in Garmin Connect may not reach intervals.icu.
+
 **Another analyzer.** The contract is `app/providers/base.py`; `app/providers/demo.py` is a small complete implementation to copy from. A provider that has no calendar simply does not offer watch delivery.
 
 ## The sandbox
@@ -107,6 +109,8 @@ intervals.icu holds your record. Garmin knows more than it passes on (Body Batte
 2. Set `GARMIN_PERSONAL_API_KEY=<your key>` in `.env` and restart. A key left from 0.1 is picked up as it is, unless `GARMIN_SYNC=off`.
 3. `openstride doctor` says whether Garmin accepts it.
 
+**What is synced.** From then on the server also keeps Garmin's numbers in the workspace, under `garmin/`: every daily measure and every field of each activity for the last 16 weeks and onwards, at most every three hours and when a new run arrives. Measures that take a request per day are filled in backwards a few days at a time, so the full history takes some weeks to come in. The metrics use all of it, and like the rest of the workspace the agents read it. `GARMIN_SYNC=off` turns Garmin off; what was kept stays until you delete the folder.
+
 Then ask: "what did Garmin make of my sleep this week?" The coach and the analyst run `openstride garmin <query>`; the server makes the call, so neither ever sees the key. The key mints a 24-hour access token, kept in `data/state/secrets/` with mode 600 and left out of backups. What Garmin returns goes to the model like the rest of your data, and is not added to the record. Nothing is written to Garmin. When the key expires, the coach says Garmin refused it: make a new one and replace it.
 
 ## Password
@@ -121,7 +125,7 @@ The server refuses to listen beyond localhost with no password, because it holds
 
 | Setting | Default | |
 |---|---|---|
-| `triggers.new_activity`, `week_end`, `plan_end`, `calendar_drift` | on | A review when a run arrives, a look back when a week ends, a report after the race, a question when the calendar was edited |
+| `triggers.new_activity`, `week_end`, `plan_end`, `calendar_drift`, `change_check` | on | A review when a run arrives, a look back when a week ends, a report after the race, a question when the calendar was edited, a verdict on a change to the plan on the day it was to be checked |
 | `triggers.morning_brief`, `morning_brief_time` | on, 07:30 | The morning status on the day's overview: how you come into the day from the provider's numbers, what the day asks, and what the nightly check found, or that it found nothing new |
 | `triggers.wellness_signal`, `block_review` | off | A question when resting HR, HRV, sleep or form departs from your own baseline; a computed review every four weeks |
 | `triggers.nightly_analysis`, `nightly_analysis_time` | on, 03:00 | The analyst goes over all the data for a reason to improve the plan and reports to the coach, who takes it up in the morning brief, or when quiet hours end if that is off. One analyst run a day, so the largest regular cost. It needs a plan, and the server running at some point in the three hours from that time |

@@ -227,12 +227,38 @@ def cmd_plan(a) -> None:
         out(server("POST", "/plan/draft", {"payload": load_draft(a), "new": a.new}))
     elif a.action == "history":
         out(plan.history())
+    elif a.action == "checks":
+        from app import outcomes
+
+        out(outcomes.views())
+    elif a.action == "outcome":
+        if not a.proposal:
+            fail("Which change? `openstride plan checks` lists them.")
+        out(call("plan_outcome", proposal=a.proposal, verdict=a.verdict, note=a.note, later=a.later))
     elif a.action == "apply":
         try:
             plan.apply(a.proposal, a.approval or "")
         except plan.PlanError as error:
             fail(str(error), error.problems)
         out("Applied.")
+
+
+def cmd_pain(a) -> None:
+    from app import clock, pain
+
+    if a.score is None:
+        return out({"places": pain.places(clock.today()), "entries": pain.entries()[-a.limit:]})
+    if a.activity:
+        from app import mirror
+
+        try:
+            a.activity = mirror.find(a.activity)["key"]
+        except mirror.NotFound as error:
+            fail(str(error))
+    try:
+        out(pain.log(a.score, a.where or ("general" if a.score == 0 else ""), a.date or "today", a.activity or "", a.note or ""))
+    except pain.PainError as error:
+        fail(str(error))
 
 
 # --- nutrition ---------------------------------------------------------------------------------
@@ -495,14 +521,14 @@ def build() -> argparse.ArgumentParser:
     p.add_argument("--limit", type=int, default=30)
     p.set_defaults(handler=cmd_activities)
 
-    p = sub.add_parser("metrics", help="the daily measures: checks, volume handled, worst quality sessions, and the tables behind them")
-    p.add_argument("table", nargs="?", default="summary", choices=["summary", "volume", "worst", "runs", "weeks", "days"])
+    p = sub.add_parser("metrics", help="the daily measures: checks, volume handled, worst quality sessions, and the tables behind them; signals is every daily number the provider and Garmin give")
+    p.add_argument("table", nargs="?", default="summary", choices=["summary", "volume", "worst", "runs", "weeks", "days", "signals"])
     p.add_argument("--since", help="runs, weeks, days: from this day, YYYY-MM-DD")
     p.set_defaults(handler=cmd_metrics)
 
-    p = sub.add_parser("plan", help="export, repace, validate, diff and draft plan changes; history")
-    p.add_argument("action", choices=["export", "repace", "validate", "diff", "draft", "history", "apply"])
-    p.add_argument("proposal", nargs="?", help="for apply: the proposal id")
+    p = sub.add_parser("plan", help="export, repace, validate, diff and draft plan changes; what earlier changes led to; history")
+    p.add_argument("action", choices=["export", "repace", "validate", "diff", "draft", "history", "checks", "outcome", "apply"])
+    p.add_argument("proposal", nargs="?", help="for outcome and apply: the proposal id")
     p.add_argument("--from", dest="file", default="-", help="the draft file (default: stdin)")
     p.add_argument("--new", action="store_true", help="the draft is a whole new plan with its request")
     p.add_argument("--rationale", help="why, for the athlete; overrides the draft's own")
@@ -512,8 +538,20 @@ def build() -> argparse.ArgumentParser:
     p.add_argument("--time", help="for repace: its time, h:mm:ss or mm:ss")
     p.add_argument("--date", help="for repace: the day it was run, YYYY-MM-DD (default today)")
     p.add_argument("-o", "--output", help="for export and repace: write to this file instead of stdout")
+    p.add_argument("--verdict", choices=["met", "partly", "missed", "unclear"], help="for outcome: did the change do what was expected")
+    p.add_argument("--note", help="for outcome: the numbers it rests on, and what else could explain them")
+    p.add_argument("--later", help="for outcome: too early to tell, look again on this day, YYYY-MM-DD")
     p.add_argument("--approval", help="for apply: the athlete's approval token")
     p.set_defaults(handler=cmd_plan)
+
+    p = sub.add_parser("pain", help="log a pain score the athlete gave, 0 to 10; with no score, what is followed and the last entries")
+    p.add_argument("score", nargs="?", type=float, help="0 (none) to 10 (the worst imaginable)")
+    p.add_argument("--where", help="the place in the athlete's words, the same each time: left calf. Not needed for a 0 that covers everything")
+    p.add_argument("--activity", help="the activity it was about, by key")
+    p.add_argument("--date", help="YYYY-MM-DD, today or yesterday (default today)")
+    p.add_argument("--note", help="when it came and what it does: from 5 km on, eased after")
+    p.add_argument("--limit", type=int, default=20)
+    p.set_defaults(handler=cmd_pain)
 
     p = sub.add_parser("show", help="put a card in front of the athlete")
     p.add_argument("card", choices=["day", "week", "session", "activity", "activities", "plan", "nutrition", "report", "proposal", "table"])

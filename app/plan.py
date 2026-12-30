@@ -9,7 +9,7 @@ from pydantic import ValidationError
 
 from app import clock, gate, matching, mirror, validate, workspace
 from app.models import (
-    DAYS, DatedPlan, DatedSession, DatedWeek, Draft, Paces, PlanDoc, PlanRequest, Proposal, SavedRequest, Week,
+    DAYS, MEASURES, DatedPlan, DatedSession, DatedWeek, Draft, Expected, Paces, PlanDoc, PlanRequest, Proposal, SavedRequest, Week,
 )
 from app.vdot import compute_paces
 
@@ -133,6 +133,25 @@ def build_change(current: PlanDoc, draft: Draft) -> PlanDoc:
     return PlanDoc(request=request, paces=paces, plan=plan)
 
 
+CHECK_AFTER_RACE = timedelta(days=14)
+
+
+def expectation(given: dict | None, doc: PlanDoc, today: date, needed: bool) -> tuple[Expected | None, list[str], list[str]]:
+    """What a draft says it should lead to, with errors and warnings. A change can only be learned from when that is said beforehand."""
+    if not given or not str(given.get("result") or "").strip():
+        return None, ["`expected` is missing: what this change should lead to (`result`), the day to look (`check_on`), and the metric that shows it (`measure`), if one does"] if needed else [], []
+    try:
+        expected = Expected.model_validate(given)
+    except ValidationError as error:
+        hint = {"check_on": "a day, YYYY-MM-DD", "measure": f"one of {', '.join(MEASURES)}, or empty"}
+        return None, [f"expected.{e['loc'][0]}: {hint.get(e['loc'][0], e['msg'])}" for e in error.errors()], []
+    last = doc.request.race_date + CHECK_AFTER_RACE
+    if not today < expected.check_on <= last:
+        return None, [f"expected.check_on must be after today and by {last}, two weeks after the race"], []
+    same = [p.expected.check_on for p in proposals("approved") if p.expected and p.outcome is None and p.expected.measure and p.expected.measure == expected.measure and p.expected.check_on >= today]
+    return expected, [], [f"An earlier change is still being checked on the same measure (until {min(same):%a %d %b}), so it will be hard to tell which of the two did it"] if same else []
+
+
 def check(payload: dict, new: bool, today: date | None = None) -> tuple[PlanDoc, list[str], list[str], Draft]:
     """A draft as the plan it would make, with its errors and warnings. Nothing is stored."""
     today = today or clock.today()
@@ -147,7 +166,8 @@ def check(payload: dict, new: bool, today: date | None = None) -> tuple[PlanDoc,
     else:
         doc = build_change(current, draft)
         errors, warnings = validate.change(current, doc, draft.changes, today, done_sessions(current))
-    return doc, errors, warnings, draft
+    _, wrong, doubts = expectation(draft.expected, doc, today, needed=not (new or current is None))
+    return doc, errors + wrong, warnings + doubts, draft
 
 
 def proposals_dir():
@@ -191,7 +211,7 @@ def draft(payload: dict, new: bool = False, author: str = "agent", today: date |
         proposal = Proposal(
             id=name, created_at=now.isoformat(timespec="seconds"), kind="new_plan" if is_new else "change",
             base_commit=plan_commit(), rationale=parsed.rationale.strip(), changes=parsed.changes, warnings=warnings,
-            author=author, doc=doc,
+            author=author, doc=doc, expected=Expected.model_validate(parsed.expected) if parsed.expected and parsed.expected.get("result") else None,
         )
         save_proposal(proposal)
         workspace.commit_protected(f"Proposal {name}: {proposal.rationale.splitlines()[0][:80]}", ["proposals"])
@@ -227,6 +247,8 @@ def apply(proposal_id: str, token: str, today: date | None = None) -> PlanDoc:
             errors = validate.facts(proposal.doc.plan, proposal.doc.request)
             if proposal.doc.request.race_date < today:
                 errors.append("The race date has passed")
+        if proposal.expected and proposal.expected.check_on <= today:
+            errors.append("The day set to check its result has come")
         if errors:  # days pass between proposing and approving, so a session it moves may be in the past by now
             raise stale("This proposal is out of date: " + " ".join(errors), errors)
 
@@ -311,6 +333,6 @@ def as_draft(doc: PlanDoc, rationale: str, weeks: list[int] | None = None) -> di
     """A plan (or some of its weeks) in the shape `draft` takes: the starting point for an edit."""
     chosen = [w for w in doc.plan.weeks if weeks is None or w.week_number in weeks]
     return {
-        "rationale": rationale, "changes": [],
+        "rationale": rationale, "changes": [], "expected": {"result": "", "check_on": "", "measure": ""},
         "weeks": [json.loads(Week.model_validate(w.model_dump()).model_dump_json()) for w in chosen],
     }

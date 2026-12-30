@@ -36,6 +36,8 @@ STATUS_BY_COMMAND = (
     (r"openstride show", "Preparing something to show you…"),
     (r"openstride ask", "Preparing a question…"),
     (r"openstride plan draft", "Preparing a plan change…"),
+    (r"openstride plan (checks|outcome)", "Looking at what a change led to…"),
+    (r"openstride pain", "Noting the pain score…"),
     (r"openstride plan (validate|diff|export)", "Checking the plan…"),
     (r"openstride source (sync|check)", "Syncing your activities…"),
     (r"openstride garmin", "Asking Garmin…"),
