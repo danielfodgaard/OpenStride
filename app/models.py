@@ -179,11 +179,33 @@ class Change(BaseModel):
     summary: str
 
 
+# The checks in metrics/ that a change can be held to.
+MEASURES = (
+    "hrv", "resting_hr", "sleep", "pain", "effort", "feel", "easy_pace", "easy_runs", "long_run_drift", "quality", "volume",
+    "longest_run", "missed_sessions", "paces", "other_measures", "run_measures",
+)
+
+
+class Expected(BaseModel):
+    """What a change should lead to, and the day to look whether it did."""
+
+    result: str = Field(min_length=1)
+    check_on: date
+    measure: Literal[("", *MEASURES)] = ""
+
+
+class Outcome(BaseModel):
+    verdict: Literal["met", "partly", "missed", "unclear"]
+    note: str
+    at: str
+
+
 class Draft(BaseModel):
     """What an agent hands to `openstride plan draft`: the weeks it wants, and why."""
 
     rationale: str = ""
     changes: list[Change] = []
+    expected: dict | None = None  # an Expected; every change to a running plan has one
     request: dict | None = None  # a new plan's request, or changed constraints for the current one
     summary: str | None = None
     warnings: list[str] | None = None
@@ -202,4 +224,6 @@ class Proposal(BaseModel):
     author: str = "agent"  # agent or analyst
     decided_at: str = ""
     decision_note: str = ""
+    expected: Expected | None = None
+    outcome: Outcome | None = None
     doc: PlanDoc  # the whole plan as it would be

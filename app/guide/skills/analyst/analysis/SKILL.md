@@ -17,13 +17,14 @@ plan = json.loads((ws / "plan/plan.json").read_text()) if (ws / "plan/plan.json"
 
 One activity in full is `activities/<key>.json`; its recording is fetched with `openstride source streams <key>` and read from the path that prints (`columns`, one list per channel, same length). Fetch recordings only for the activities the question needs. Which planned session an activity counts as: `openstride activities` gives `session_id` per activity.
 
-`metrics/` already has every run, week and day measured one fixed way (`runs.jsonl`, `weeks.jsonl`, `days.jsonl`; `GUIDE.md` says how). Start from it when it holds what the question needs, and go to the recordings for the rest.
+`metrics/` already has every run, week and day measured one fixed way (`runs.jsonl`, `weeks.jsonl`, `days.jsonl`, and `signals.jsonl` for every other daily number; `GUIDE.md` says how). Start from it when it holds what the question needs, and go to the recordings for the rest.
 
 ## Method
 
 - State the question as something measurable before computing. "Is my easy pace drifting faster" becomes pace on easy-typed runs over time, and pace at a fixed heart-rate band to separate fitness from effort.
-- Compare like with like: same session type, similar duration; mind hills (altitude), heat where there is a temperature channel, and treadmill or track runs.
+- Compare like with like: same session type, similar duration; mind hills (altitude), heat (`temp_c` on the activity), and treadmill or track runs.
 - Exclude or flag bad data rather than averaging it in: activities with `partial: true`, missing heart rate, GPS gaps, the first minutes of heart-rate lag.
+- Use everything there is: the provider's own fields under `source`, `garmin/` when it is there (every daily measure, and training effect, running dynamics and power for each activity), RPE and feel, `athlete/pain.jsonl`. Then hold what you find to a bar that rises with how much you tried: compare against shuffled data, or see whether it holds in a period you did not look at, and say how many things you compared.
 - With few data points, say so and give the numbers rather than a trend line. A handful of runs does not make a trend.
 
 ## Deliver

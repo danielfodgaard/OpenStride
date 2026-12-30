@@ -5,7 +5,7 @@ so a week card always shows the plan as it stands.
 import json
 from datetime import date, datetime, timedelta
 
-from app import clock, matching, mirror, nutrition, plan, providers, workspace
+from app import clock, garmin_record, matching, mirror, nutrition, pain, plan, providers, workspace
 from app.hub import hub
 from app.models import PlanDoc
 
@@ -20,7 +20,7 @@ def matches(doc: PlanDoc | None) -> matching.Matching:
 
 
 def activity_brief(row: dict) -> dict:
-    return {key: row.get(key) for key in ("key", "date", "sport", "name", "distance_km", "moving_time_s", "avg_pace", "avg_hr", "load", "rpe", "partial")}
+    return {key: row.get(key) for key in ("key", "date", "sport", "name", "distance_km", "moving_time_s", "avg_pace", "avg_hr", "load", "rpe", "feel", "partial")}
 
 
 def session_state(session, today: date, matched: bool) -> str:
@@ -129,7 +129,10 @@ def activity_card(key: str = "", id: str = "", **_) -> dict:
     found = matches(doc)
     session_id = found.by_activity.get(record["key"], "")
     session = doc.plan.session(session_id) if doc and session_id else None
+    felt = garmin_record.felt(garmin_record.activities().get(record["key"], {}))
     return {k: v for k, v in record.items() if k != "source"} | {
+        "rpe": record.get("rpe") or felt.get("rpe"), "feel": record.get("feel") or felt.get("feel"),
+        "pain": [e for e in pain.entries() if e.get("activity") == record["key"]],
         "planned": session.model_dump(mode="json") if session else None,
         "review": note_text(record["key"], "review.md"),
         "athlete_note": note_text(record["key"], "athlete.md"),
@@ -223,7 +226,7 @@ def day_card(**args) -> dict:
         "wellness": {key: wellness[key] for key in WELLNESS_SHOWN if wellness.get(key) is not None},
         "wellness_comments": wellness.get("comments") or "",
         "coach": [{"at": e["at"], "origin": e["origin"], "text": e["text"]} for e in said if e.get("role") == "coach" and e.get("origin") in COACH_STATUS],
-        "checkins": note_file("checkins", f"{iso}.md"),
+        "checkins": note_file("checkins", f"{iso}.md"), "pain": [e for e in pain.entries() if e["date"] == iso],
         "nutrition": nutrition_view(day),
         "link": provider_link("wellness", iso),
     }
@@ -247,6 +250,7 @@ def proposal_card(id: str = "", **_) -> dict:
         "id": proposal.id, "kind": proposal.kind, "status": proposal.status, "rationale": proposal.rationale,
         "changes": [c.model_dump() for c in proposal.changes], "warnings": proposal.warnings, "author": proposal.author,
         "created_at": proposal.created_at, "decided_at": proposal.decided_at, "decision_note": proposal.decision_note,
+        "expected": proposal.expected.model_dump(mode="json") if proposal.expected else None, "outcome": proposal.outcome.model_dump() if proposal.outcome else None,
         "diff": plan.diff(None if proposal.kind == "new_plan" else base, proposal.doc),
         "paces": {"before": base.paces.model_dump(), "after": proposal.doc.paces.model_dump()}
         if proposal.kind == "change" and base and base.paces != proposal.doc.paces else None,

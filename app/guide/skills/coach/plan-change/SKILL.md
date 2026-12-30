@@ -22,8 +22,10 @@ Be conservative. One bad or missed session is not a reason to change anything. R
 - To skip a session, set its `status` to `skipped` and put the reason in `edit_note`; do not delete it. "I did something else" is `status: replaced`.
 - To go back to an earlier version: `openstride plan history`, then `openstride plan export --version <commit> -o scratch/draft.json`, and draft that. Sessions that have already happened stay as they are.
 - Read the draft as someone who wants to find the fault in it: which session is most likely to fail, what have they not handled before, what does it assume that you have not asked about? Fix what you can, and name what is left in your reply.
+- Fill in `expected` before you look at how well the draft reads: what should be different, by when, and which check in `openstride metrics` would show it. Make it something that can turn out false. Two or three weeks is usually the soonest a change in training shows. For a move or a swap it is simple: the session gets done, checked at the end of that week. If you cannot say what a change should lead to, that is a reason not to make it.
+- One thing at a time where it can wait: with two changes on the same measure at once, nobody can tell which one did it. The validator warns when an earlier change is still being checked.
 - Validate before drafting. Fix errors; tell the athlete about warnings that matter.
 
 ## In your reply
 
-Say what changes and why in plain words, in two to four sentences, what does not change, and the weakest point in it if there is one that matters. When the change corrects something you planned badly, say that it does. The card next to your reply shows the detail and has the buttons. Do not say the plan has changed. If the provider has a calendar, approval also updates their watch; you do not need to do anything.
+Say what changes and why in plain words, in two to four sentences, what does not change, what you expect from it and when you will look, and the weakest point in it if there is one that matters. When the change corrects something you planned badly, say that it does. The card next to your reply shows the detail and has the buttons. Do not say the plan has changed. If the provider has a calendar, approval also updates their watch; you do not need to do anything.

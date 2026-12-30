@@ -240,6 +240,8 @@ class IntervalsIcu:
         cadence = raw.get("average_cadence") or 0
         if sport == "run" and 0 < cadence < 120:  # one leg's strides; a watch counts both feet
             cadence *= 2
+        weather = raw.get("average_weather_temp")
+        temperature = weather if weather is not None else raw.get("average_temp")
         stub = raw.get("source") == "STRAVA" and not any(raw.get(k) for k in ("distance", "moving_time", "elapsed_time", "average_heartrate"))
         return base.activity(
             id=str(raw["id"]),
@@ -260,6 +262,9 @@ class IntervalsIcu:
             load=raw.get("icu_training_load"),
             intensity=raw.get("icu_intensity"),
             rpe=raw.get("icu_rpe") if raw.get("icu_rpe") is not None else raw.get("perceived_exertion"),
+            feel=raw.get("feel") if raw.get("feel") in (1, 2, 3, 4, 5) else None,
+            temp_c=round(temperature, 1) if temperature is not None else None,
+            temp_from="" if temperature is None else "weather" if weather is not None else "watch",
             decoupling=round(raw["decoupling"], 1) if isinstance(raw.get("decoupling"), (int, float)) else None,
             race=raw.get("race") is True or raw.get("sub_type") == "RACE",
             planned_event_id=str(raw.get("paired_event_id") or ""),

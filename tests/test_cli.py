@@ -54,6 +54,7 @@ def test_export_edit_validate_is_the_way_to_a_draft(demo_ws):
     easy = next(s for s in draft["weeks"][0]["sessions"] if s["type"] == "easy")
     easy["day"] = "Mon"
     draft["rationale"] = "Monday suits you better that week."
+    draft["expected"] = {"result": "The run gets done.", "check_on": "2026-12-14", "measure": "missed_sessions"}
     draft["changes"] = [{"week": 6, "day": "Sat", "summary": "moved to Monday"}]
     draft_path.write_text(json.dumps(draft))
     result = json.loads(run_cli("plan", "validate", "--from", str(draft_path))[0])
@@ -93,6 +94,7 @@ def test_plan_apply_from_the_command_line_still_needs_the_athletes_token(demo_ws
     easy = next(s for s in draft["weeks"][0]["sessions"] if s["type"] == "easy")
     easy["distance_km"] -= 1
     draft["changes"] = [{"week": 6, "day": easy["day"], "summary": "shorter"}]
+    draft["expected"] = {"result": "You come into Sunday fresher.", "check_on": "2026-12-14"}
     proposal = plan.draft(draft)
     _, err = run_cli("plan", "apply", proposal.id, "--approval", "guess", expect=1)
     assert "not a valid approval" in err

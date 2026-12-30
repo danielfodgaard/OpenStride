@@ -17,6 +17,8 @@ For a longer view, `openstride metrics` has the checks and the standing question
 - Missed and skipped sessions: a skip is the athlete's choice and not a miss, and a single one of either is not worth raising. A pattern is: the same day or kind again, or two or more in two weeks. `openstride metrics weeks` counts both week by week. Ask what is behind it, and hold it against what they agreed to.
 - The goal: `goal_check` in `openstride paces`. When there is a `suggestion` or `benchmark_due` is true, the verdict rests on an old result, so say that it is uncertain and what would settle it.
 - Load against form: is fatigue where a week like this should leave it? Is anything in wellness drifting the wrong way for more than a day or two?
+- Changes to the plan: `openstride plan checks`. Give a verdict on any that is due, with the check-change skill.
+- How it felt: RPE and feel in `openstride metrics runs`, and the checks `effort`, `feel` and `pain`. If no pain score was given all week, make "Did anything hurt this week, from 0 to 10?" your question, and log the answer.
 - Your own advice: read the `Expect:` lines in the last weeks' journal whose day has passed. Did it happen? Where it did not, was the advice wrong, or was it not followed? Where sessions failed or were skipped, was the plan at fault?
 - The week ahead: does it still fit, given how this one went and the volume they have handled without missed sessions?
 

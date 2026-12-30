@@ -2,9 +2,9 @@
 import json
 from datetime import date, timedelta
 
-from app import metrics, mirror, plan, workspace
+from app import metrics, mirror, plan, quality, workspace
 from app.hub import hub
-from app.models import DatedSession
+from app.models import MEASURES, DatedSession
 from tests.conftest import approve
 from tests.test_cli import run_cli
 from tests.test_triggers import THREE, nightly, settings
@@ -27,24 +27,24 @@ def laps(*pairs):
 
 def test_delivery_is_the_fastest_laps_against_the_planned_hard_steps():
     session = tempo((1, 2, "5:11-6:13/km"), (1, 5, "4:40/km"), (1, 2, "5:11-6:13/km"))
-    on_target = metrics.delivery(session, laps((2, 690), (5, 1400), (2, 690)), EASY_FAST)
+    on_target = quality.delivery(session, laps((2, 690), (5, 1400), (2, 690)), EASY_FAST)
     assert (on_target["done_pct"], on_target["pace_gap_pct"], on_target["delivered_pct"]) == (100, 0.0, 100)
-    short = metrics.delivery(session, laps((2, 700), (3, 840), (1, 420)), EASY_FAST)
+    short = quality.delivery(session, laps((2, 700), (3, 840), (1, 420)), EASY_FAST)
     assert (short["done_km"], short["done_pct"], short["pace_gap_pct"], short["delivered_pct"]) == (3.0, 60, 0.0, 60)
-    slow = metrics.delivery(session, laps((2, 700), *[(1, 294)] * 5, (2, 700)), EASY_FAST)  # 4:54, 5% slow
+    slow = quality.delivery(session, laps((2, 700), *[(1, 294)] * 5, (2, 700)), EASY_FAST)  # 4:54, 5% slow
     assert (slow["done_pct"], slow["pace_gap_pct"], slow["delivered_pct"]) == (100, 5.0, 95)
-    fast = metrics.delivery(session, laps((2, 700), (5, 1330), (2, 700)), EASY_FAST)
+    fast = quality.delivery(session, laps((2, 700), (5, 1330), (2, 700)), EASY_FAST)
     assert fast["pace_gap_pct"] == -5.0 and fast["delivered_pct"] == 100  # faster is not more
-    walked = metrics.delivery(session, laps((2, 700), (5, 1800)), EASY_FAST)
+    walked = quality.delivery(session, laps((2, 700), (5, 1800)), EASY_FAST)
     assert walked["delivered_pct"] == 0 and walked["pace_gap_pct"] is None
 
 
 def test_delivery_with_two_paces_and_what_cannot_be_measured():
     session = tempo((1, 3, "4:40/km"), (4, 0.4, "4:00/km"))
-    both = metrics.delivery(session, laps((2, 700), (3, 840), *[(0.4, 96), (0.4, 160)] * 4), EASY_FAST)
+    both = quality.delivery(session, laps((2, 700), (3, 840), *[(0.4, 96), (0.4, 160)] * 4), EASY_FAST)
     assert both["planned_km"] == 4.6 and both["delivered_pct"] == 100 and both["pace_gap_pct"] == 0.0
-    assert metrics.delivery(tempo((1, 8, "5:20/km")), laps((4, 1000), (4, 1000)), EASY_FAST) is None  # nothing hard was planned
-    assert metrics.delivery(session, laps((8, 2400)), EASY_FAST) is None  # one lap can't tell work from warm-up
+    assert quality.delivery(tempo((1, 8, "5:20/km")), laps((4, 1000), (4, 1000)), EASY_FAST) is None  # nothing hard was planned
+    assert quality.delivery(session, laps((8, 2400)), EASY_FAST) is None  # one lap can't tell work from warm-up
 
 
 def test_easy_pace_is_read_at_one_heart_rate():
@@ -106,14 +106,14 @@ def quality_block(count, bad_sleep=5.5):
 
 
 def test_what_came_before_the_five_worst_is_set_against_all_the_others():
-    answer = metrics.worst_sessions(*quality_block(14))
+    answer = metrics.worst_sessions(*quality_block(16))
     assert answer["enough"] and [w["delivered_pct"] for w in answer["worst"]] == [50, 51, 52, 53, 54]
     sleep = next(f for f in answer["compared"] if f["factor"] == "sleep_h")
-    assert sleep["worst"] == 5.5 and sleep["others"] >= 7.5 and sleep["cases"] == [5, 9] and sleep["separation"] == -1 and sleep["stands_out"]
+    assert sleep["worst"] == 5.5 and sleep["others"] >= 7.5 and sleep["cases"] == [5, 11] and sleep["separation"] == -1 and sleep["stands_out"]
     assert "sleep_h" in answer["stands_out"] and "strength_day_before" not in answer["stands_out"] and "start_hour" not in answer["stands_out"]
     assert "days_since_hard" not in answer["worst"][0]["before"] and answer["worst"][1]["before"]["days_since_hard"] == 3
     assert "sleep the night before, hours 5.5 against" in metrics.worst_text(answer)
-    none = metrics.worst_sessions(*quality_block(14, bad_sleep=7.6))
+    none = metrics.worst_sessions(*quality_block(16, bad_sleep=7.6))
     assert "sleep_h" not in none["stands_out"]
 
 
@@ -127,7 +127,7 @@ def test_few_sessions_are_listed_and_nothing_is_concluded():
 def test_the_demo_block_measured(demo_ws):
     summary = metrics.refresh()
     found = checks(summary)
-    assert set(found) == {"hrv", "resting_hr", "sleep", "easy_pace", "easy_runs", "long_run_drift", "quality", "volume", "longest_run", "missed_sessions", "paces"}
+    assert set(found) == {"hrv", "resting_hr", "sleep", "easy_pace", "easy_runs", "long_run_drift", "quality", "volume", "longest_run", "missed_sessions", "paces", "pain", "effort", "feel", "other_measures", "run_measures"} == set(MEASURES)
     assert found["volume"]["state"] == "unknown"  # the record is three weeks old: no four weeks to compare with
     assert summary["worst_sessions"]["worst"][0]["title"] == "Tempo 5 km" and summary["worst_sessions"]["worst"][0]["delivered_pct"] == 55
     assert summary["volume_handled"]["no_run_missed"]["highest"]["km"] == 43.4

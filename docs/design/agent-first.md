@@ -145,7 +145,8 @@ data/
   journal/
     2026-11-05.md                        what the agent did and concluded that day: the review it wrote, what it asked, what it noticed
     weeks/2026-W45.md                    the weekly review
-  metrics/                   DERIVED: computed by code at every sync and before the nightly check, never a source: summary.json, runs.jsonl, weeks.jsonl, days.jsonl
+  metrics/                   DERIVED: computed by code at every sync and before the nightly check, never a source: summary.json, runs.jsonl, weeks.jsonl, days.jsonl, signals.jsonl
+  garmin/                    RECORDED, when Garmin is connected: every number it gives by day and by activity, under Garmin's own names
   reports/                   authored by the analyst: one folder per run, with the report, its charts and the scripts that made them
     2026-11-06T10-40_easy-pace-drift/
   outbox/                                cards the agent asked to show, consumed by the server (see Cards)
@@ -254,6 +255,7 @@ The cost of this choice is a dependency on the Claude Code runtime (Node) next t
 - `weekly-review`: the Sunday pass over the week against the plan and the wellness line
 - `daily-brief`: the morning card, two lines, and the one question worth asking
 - `pain`: what to ask, write down and do when something hurts, and when to stop and send them to a doctor or physio
+- `check-change`: on the day set for it, whether a change to the plan did what it was meant to, and the verdict
 - `race-report`: after the race session's date
 - `data-analysis`: how to do a quick computation properly (write a short Python script against the index and the streams, show a chart) rather than reasoning over numbers in prose
 

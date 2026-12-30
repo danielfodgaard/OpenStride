@@ -257,3 +257,11 @@ def test_the_demo_provider_keeps_its_own_calendar_and_notes(tmp_path):
     assert any(a["id"] == ident for a in demo.activities(OLDEST, NEWEST))
     with pytest.raises(base.Unsupported):
         demo.upload("run.fit", b"x")
+
+
+def test_feel_and_the_weather_come_with_a_run(icu):
+    raw = lambda **more: icu.neutral_activity(ACTIVITY | more)
+    given = raw(feel=2, average_weather_temp=18.4, average_temp=24.0)
+    assert (given["feel"], given["temp_c"], given["temp_from"]) == (2, 18.4, "weather")
+    assert (raw(average_temp=24.0)["temp_c"], raw(average_temp=24.0)["temp_from"]) == (24.0, "watch")
+    assert raw(feel=0)["feel"] is None and raw()["temp_c"] is None and raw()["temp_from"] == ""

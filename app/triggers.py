@@ -10,7 +10,7 @@ import logging
 import statistics
 from datetime import date, datetime, timedelta
 
-from app import analyst, clock, hub as hub_module, metrics, mirror, paces, plan, providers, workspace
+from app import analyst, clock, garmin_record, hub as hub_module, metrics, mirror, outcomes, paces, plan, providers, workspace
 from app.providers import ProviderError
 
 log = logging.getLogger(__name__)
@@ -57,6 +57,17 @@ def unanswered(hub) -> bool:
     return bool(events) and events[-1]["role"] == "coach" and events[-1].get("origin") not in ("athlete", "new_activity", "clear_conversation", "nightly_analysis")
 
 
+FEEL = {1: "strong", 2: "good", 3: "normal", 4: "poor", 5: "weak"}
+
+
+def felt_text(key: str, row: dict) -> str:
+    """What the athlete already entered, on the watch as a rule, so that nobody asks for it again."""
+    watch = garmin_record.felt(garmin_record.activities().get(key, {}))
+    rpe, feel = row.get("rpe") or watch.get("rpe"), row.get("feel") or watch.get("feel")
+    found = ([f"RPE {rpe:g} of 10"] if rpe else []) + ([f"felt {FEEL[feel]}"] if feel in FEEL else [])
+    return (" and ".join(found) + ", given by the athlete") if found else "no RPE or feel with it"
+
+
 def activity_brief(keys: list[str]) -> str:
     rows = {row["key"]: row for row in mirror.rows()}
     lines = []
@@ -64,7 +75,7 @@ def activity_brief(keys: list[str]) -> str:
         row = rows.get(key)
         if row:
             amount = f"{row['distance_km']:g} km" if row.get("distance_km") else f"{round((row.get('moving_time_s') or 0) / 60)} min"
-            lines.append(f"- activities/{key}.json: {row['sport']}, {row['date']}, {amount}, “{row.get('name') or ''}”")
+            lines.append(f"- activities/{key}.json: {row['sport']}, {row['date']}, {amount}, “{row.get('name') or ''}”, {felt_text(key, row)}")
     many = len(lines) > 1
     return (
         f"{'New activities were' if many else 'A new activity was'} synced from the provider:\n" + "\n".join(lines)
@@ -118,6 +129,7 @@ def sync_now(hub, announce: bool = True) -> dict:
         return {"error": str(error)}
     if state().get("sync_error"):
         remember("sync_error", "")
+    garmin_record.try_sync(now=bool(result["new"]), fill=not result["new"])  # a new run is reviewed with what Garmin knows of it
     metrics.try_refresh()
     result["briefed"] = handle_sync(hub, result, settings, announce)
     if settings["triggers"]["calendar_drift"] and plan.load() is not None:
@@ -180,7 +192,33 @@ def nightly_context(synced: dict) -> str:
         f"{problem} The newest activity is from {rows[-1]['date'] if rows else 'never'}, the newest wellness day is {days[-1]['date'] if days else 'none'}. "
         "This run reports to the coach only: it can show no card and draft no change.\n\n"
         + (f"The daily metrics, computed by code just now (metrics/, in full):\n{metrics.brief(measured)}" if measured else "The daily metrics could not be computed tonight; metrics/ may be old.")
+        + changes_text()
     )
+
+
+def changes_text() -> str:
+    """The approved changes whose day to be checked has come, for the nightly run."""
+    try:
+        found = outcomes.views(due=True)
+    except Exception:
+        log.exception("The changes due for a check could not be read")
+        return ""
+    return f"\n\nChanges to the plan that are due for a check. Say for each whether it did what was expected:\n{outcomes.text(found)}" if found else ""
+
+
+def check_changes(hub, today: date) -> bool:
+    """Once a day: brief the coach on each change whose day has come. A change is brought up once for each day it was set to be checked."""
+    data = state().get("change_check") or {}
+    if data.get("day") == today.isoformat():
+        return False
+    told = data.get("told", [])
+    due = [p for p in outcomes.waiting(today, due=True) if f"{p.id} {p.expected.check_on}" not in told]
+    remember("change_check", {"day": today.isoformat(), "told": [*told, *(f"{p.id} {p.expected.check_on}" for p in due)][-200:]})
+    if due:
+        checks: dict = {}
+        found = [outcomes.view(p, today, checks) for p in due]
+        hub.agent.enqueue("brief", f"The day has come to check what {'this change' if len(due) == 1 else 'these changes'} to the plan led to. Follow the check-change skill.\n\n{outcomes.text(found)}", "change_check")
+    return bool(due)
 
 
 def start_nightly(hub, today: date, synced: dict) -> None:
@@ -272,6 +310,9 @@ def tick(hub, now: datetime | None = None) -> list[str]:
         fired.append("nightly_analysis")
         data = state()
     if doc is not None and not night:
+        if on["change_check"] and check_changes(hub, today):
+            fired.append("change_check")
+            data = state()
         week = week_end_due(doc, today, data) if on["week_end"] else None
         if week is not None:
             remember("week_end", [*data.get("week_end", []), week])

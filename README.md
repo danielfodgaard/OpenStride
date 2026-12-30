@@ -40,6 +40,8 @@ The full reasoning is in [docs/design/agent-first.md](docs/design/agent-first.md
 
 **A plan change is a card with two buttons.** "Move Thursday to Saturday", a new plan, a skipped session, a rebuild after illness: the coach drafts it, the validator checks it, and you see what moves, what it costs and why. Facts are refused (a session moved into the past, something already done altered, two runs on one day). Judgments are shown to you and never block (not one of your usual days, hard days back to back, a jump in volume). Nothing changes unless you approve; when you do, the new sessions go to your watch through the provider's calendar.
 
+**Every change has to prove itself.** The card also says what the change should lead to and the day it is checked. On that day code measures the same thing as it was when you approved and as it is now, and the coach gives a verdict: it did, in part, it did not, or it can't be told. What works for you ends up in the coach's notes.
+
 **It can look things up.** The coach searches the web and reads pages for what your data can't say: a race's course and cut-offs, the weather on race day, a shoe, the numbers on a gel, what the research says. It links to where a fact came from. It is told to search for the subject and never for you: no name, health or data in a search. A search costs about a cent, on top of what the coach reads, and goes on the same API bill.
 
 **The coach checks in.** A review when a run arrives, a look back when a week ends, a report after the race, a brief every morning. Optional: a wellness signal, a four-week block review. Quiet hours and a monthly budget are settings you change by asking.
@@ -48,11 +50,11 @@ The full reasoning is in [docs/design/agent-first.md](docs/design/agent-first.md
 
 **It doubts itself too.** When it advises something that matters it says where the advice is weakest, and writes down what it expects to happen. Every week it checks whether it did, and the analyst checks it as an outsider at night. When sessions fail it suspects the plan and the paces before it suspects you, and when it was wrong it says so.
 
-**It asks about what it can't see.** After a hard session it asks how hard it was and whether anything hurt. It follows a pain until it is gone, eases the plan when it comes back and tells you when to see a physio. With signs that should not wait it stops planning runs until you have been seen. It does not diagnose, and it is no replacement for someone who can examine you.
+**It asks about what it can't see.** How hard a run was and how it felt you enter on your watch, once: both come in with the activity and the coach reads them. After a hard session it asks whether anything hurt, from 0 to 10, and keeps the score by place. It follows a pain until it is gone, eases the plan when it comes back and tells you when to see a physio. With signs that should not wait it stops planning runs until you have been seen. It does not diagnose, and it is no replacement for someone who can examine you.
 
 **Every night the plan is looked over.** At 3:00 the newest data is synced and the analyst goes over all of it for a reason to improve the plan: recovery (HRV, resting heart rate, sleep), progress ahead of or behind what the plan expected, patterns nobody asked about. It reports only to the coach. In the morning the coach weighs it against what it knows about you and decides: tell you, draft a change for you to approve, or leave the plan alone. With the morning brief on, the result is part of it every day, also when nothing new was found; with it off, you hear only what matters.
 
-**The nightly check starts from fixed numbers.** Code measures the same things every day: HRV, resting heart rate and sleep against your own usual range, your pace at one easy heart rate, how much of each quality session's planned work you did and at what pace, drift on long runs, volume and missed sessions. Two questions are answered every night: *which weekly volume have I handled without missed sessions?* and *what came before my five worst quality sessions?* Each answer says how many weeks or sessions it rests on, and says so when that is too few. Ask the coach for any of it.
+**The nightly check starts from fixed numbers.** Code measures the same things every day: HRV, resting heart rate and sleep against your own usual range, your pace at one easy heart rate and in the same weather, RPE and feel on the same kinds of run, pain, how much of each quality session's planned work you did and at what pace, drift on long runs, volume and missed sessions. Two questions are answered every night: *which weekly volume have I handled without missed sessions?* and *what came before my five worst quality sessions?* It uses every other number intervals.icu and Garmin give as well, whatever they are called. A difference is reported only when it is larger than chance usually makes one, and the more things are compared, the larger it has to be. Each answer says how many weeks or sessions it rests on, and says so when that is too few. Ask the coach for any of it.
 
 **The paces follow your fitness.** Training paces come from one race result, and that result grows old. When you run a race or a test, or a run shows more than the plan assumes, the coach drafts new paces for every run ahead and you approve them. When the result behind them is six weeks old it suggests a test. A race pace you set as your goal stays.
 
@@ -112,7 +114,7 @@ To use it, ask something that needs it: "has my pace at easy heart rate changed 
 | Tier | Paths | Who writes |
 |---|---|---|
 | Derived | `metrics/` | Only the server, computed from the rest |
-| Recorded | `activities/`, `wellness/`, `athlete/profile.yaml` | Only the provider sync |
+| Recorded | `activities/`, `wellness/`, `garmin/`, `athlete/profile.yaml` | Only the sync |
 | Gated | `plan/` | Only your approval of a proposal |
 | Authored | notes, journal, reviews, settings, the coach's memory, the food list, log and targets | The agent, freely; git keeps every version |
 
@@ -124,13 +126,13 @@ To use it, ask something that needs it: "has my pace at easy heart rate changed 
 
 ## How I know it works
 
-- **325 automated tests** (`uv run pytest`): the validator (each rule triggered by a mutated plan), the gate (every way to apply without approval), the write boundary and the tool-call check, both providers against the contract (intervals.icu through a fake HTTP transport), the mirror and calendar, the cards, the turn loop driven by a scripted agent, the agent API, the CLI, the triggers, the daily metrics and the pace updates, the nutrition arithmetic and commands, the Garmin queries (Garmin's own client over a fake session), the migration and the server.
+- **375 automated tests** (`uv run pytest`): the validator (each rule triggered by a mutated plan), the gate (every way to apply without approval), the write boundary and the tool-call check, both providers against the contract (intervals.icu through a fake HTTP transport), the mirror and calendar, the cards, the turn loop driven by a scripted agent, the agent API, the CLI, the triggers, the daily metrics, how they tell a change from chance, the expected results of plan changes and the pace updates, the nutrition arithmetic and commands, the Garmin queries (Garmin's own client over a fake session) and the Garmin sync, the migration and the server.
 - **Live runs of the real harness** against the demo workspace, with and without the OS sandbox: a question answered with a card, a plan change drafted as a proposal, a session logged at the provider, the guard rails probed (plan and record read-only, network closed, state unreadable), and an analyst run that computed with a script and filed its report. Those runs found seven bugs that are fixed and now covered by tests.
 - **An offline demo** with no API key: `OPENSTRIDE_DEMO=1 uv run openstride`.
 
 **Verified on a real server and account:** the Docker image builds and runs, intervals.icu accepts the key, and a test workout was created on the calendar, read as a structured workout, and removed. The OS sandbox was run inside a container with the real agent, in both its forms.
 
-**Not yet verified:** the Garmin queries against a real account in this version, a full first sync against a long history, the pace targets of a pushed workout on a real watch, that the watch's calories arrive on each activity from intervals.icu, and whether the watch's resting calories cover the time spent training (`nutrition.resting_covers_training` in settings assumes they do). `openstride doctor` checks your own setup in a few lines.
+**Not yet verified:** the Garmin queries and the Garmin sync against a real account in this version, under which names Garmin's API gives RPE and feel, that both arrive from the watch through intervals.icu, a full first sync against a long history, the pace targets of a pushed workout on a real watch, that the watch's calories arrive on each activity from intervals.icu, and whether the watch's resting calories cover the time spent training (`nutrition.resting_covers_training` in settings assumes they do). `openstride doctor` checks your own setup in a few lines.
 
 ---
 
@@ -151,7 +153,7 @@ Open http://127.0.0.1:8000 and tell your coach about your next race.
 
 **Coming from 0.1:** the first start brings your plan with its versions, the coach's notes, and your reviews and chat into the workspace by itself. Nothing in the old `data/` files is changed or removed. See [docs/SETUP.md](docs/SETUP.md#coming-from-01).
 
-**Garmin, directly (optional):** with `GARMIN_PERSONAL_API_KEY` in `.env` the coach can also query your Garmin account, read-only, for what intervals.icu does not carry. See [docs/SETUP.md](docs/SETUP.md#garmin).
+**Garmin, directly (optional):** with `GARMIN_PERSONAL_API_KEY` in `.env` your Garmin account is read as well, for what intervals.icu does not carry: every daily measure and every field of each activity is kept beside the record and used in the nightly metrics, and the coach can query it directly. Read-only. See [docs/SETUP.md](docs/SETUP.md#garmin).
 
 **Phone access, the sandbox, Docker, password and backups:** [docs/SETUP.md](docs/SETUP.md).
 

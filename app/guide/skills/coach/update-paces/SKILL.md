@@ -26,13 +26,14 @@ The formula fits an average runner. This athlete may hold more or less than it s
 - **Threshold and intervals:** can they finish the work at the pace, around RPE 7 for threshold and 8 to 9 for intervals? Reps that fade in session after session point to a pace that is too fast; reps that end fresh, to one that is too slow.
 - **Heart-rate zones:** they are the provider's, in `athlete/profile.yaml`, and often rest on a max heart rate worked out from age. When a run shows a higher heart rate than their max, or easy running lands in zone 3, doubt the zones before the athlete. Check the recording for a spike first. You cannot change them: tell the athlete what to correct at the provider.
 
-It takes three sessions of a kind, on comparable days, to say that a zone is wrong. Then say so, how sure you are, and suggest a test to settle it. If waiting for the test costs them, draft that one pace moved in the coming sessions with the plan-change skill, as a trial, with an `Expect:` line in the journal.
+It takes three sessions of a kind, on comparable days, to say that a zone is wrong. Then say so, how sure you are, and suggest a test to settle it. If waiting for the test costs them, draft that one pace moved in the coming sessions with the plan-change skill, as a trial, with what you expect from it in the draft.
 
 ## Make the draft
 
 1. `openstride plan repace -o scratch/draft.json`, with the result when it is not the suggested one. Code moves the reference paces and every run from tomorrow on to the same effort at the new fitness. Distances, days, strength and a race pace set by the goal time do not change.
 2. Read it. Paces inside a description are moved too; check that the text still makes sense.
-3. Put the rationale in your own words: the result, what it says, what changes. Then `openstride plan validate` and `openstride plan draft`.
+3. `expected` is filled in: the quality sessions come out at the new paces, checked after three weeks. Change it if you expect something else.
+4. Put the rationale in your own words: the result, what it says, what changes. Then `openstride plan validate` and `openstride plan draft`.
 
 Tell the athlete in two to four sentences what the result shows and what the main paces become. When the predicted race time is well off the goal in either direction, say so: changing the goal is their decision and a separate one.
 

@@ -1,8 +1,8 @@
-"""Garmin, for questions the provider's record doesn't answer: the athlete's own account, read-only.
+"""Garmin, for what the provider's record doesn't have: the athlete's own account, read-only.
 
 This is Garmin's official Personal API through Garmin's own client, so no URLs live here. It is beside the
-provider, not one: nothing it returns enters the record. The server holds the key and makes the call; an agent
-only names a query (`openstride garmin <query>`), and can reach nothing that isn't in QUERIES.
+provider, not one: what is kept of it (app/garmin_record) has a folder of its own. The server holds the key and
+makes the call; an agent only names a query (`openstride garmin <query>`), and can reach nothing that isn't in QUERIES.
 
 Exceptions from the client can carry response text, so they never travel: `guarded` turns them into a
 GarminError that holds only a class name and a status code.
@@ -28,6 +28,10 @@ MAX_ACTIVITIES = 100
 
 class GarminError(Exception):
     """Its text is safe to store and show."""
+
+    def __init__(self, message: str, status: int | None = None):
+        super().__init__(message)
+        self.status = status  # Garmin's HTTP status, where there was one
 
 
 @dataclass(frozen=True)
@@ -96,7 +100,7 @@ def guarded():
     except GarminError:
         raise
     except Exception as error:  # a third-party client raises many kinds
-        raise GarminError(safe_text(error)) from None
+        raise GarminError(safe_text(error), getattr(error, "status_code", None) or getattr(getattr(error, "response", None), "status_code", None)) from None
 
 
 class PersonalApi:
@@ -210,7 +214,8 @@ The athlete's Garmin account is connected, read-only. `openstride garmin <query>
 
 {lines}
 
-- Start with the workspace: `activities/` and `wellness/` are the record, and the plan, the cards and the matching rest on them. Ask Garmin for what they lack (Body Battery, stress, sleep stages, training effect, running dynamics, VO2 max), when the record is missing a day, or when the athlete asks what Garmin says.
+- Start with the workspace: `activities/` and `wellness/` are the record, and the plan, the cards and the matching rest on them. `garmin/` holds Garmin's own numbers beside it, synced every few hours: every daily measure (Body Battery, stress, sleep stages and score, VO2 max, SpO2 and the rest) in `garmin/YYYY-MM.jsonl`, and every field of each activity (training effect, running dynamics, power, the watch's self-evaluation) in `garmin/activities.jsonl`, by the workspace's activity key. `openstride metrics signals` sets each daily one against its usual range.
+- Ask Garmin directly for what is not kept: readings through the day or night (`heart-rate`, `hrv-detail`, `sleep-detail`), older history, a day that has just changed.
 - A reply can be long, the `-detail` and `heart-rate` ones above all. Add `-o scratch/garmin.json` and read the file with code. Ask for the range you need, once: Garmin limits how often it can be asked.
 - Garmin's activity ids are not the workspace's keys. Match them by start time.
 - Field names and units are Garmin's (distances in metres, durations in seconds, speeds in m/s; names ending in GMT are UTC). An empty reply means Garmin has no data there, not zero. Where Garmin and the record disagree, say which number you are using.

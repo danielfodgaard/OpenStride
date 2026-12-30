@@ -65,7 +65,7 @@ def set_today(monkeypatch, day: str) -> None:
 def week_draft(week: int, rationale: str = "Because the athlete asked.") -> dict:
     from app import plan
 
-    return plan.as_draft(plan.load(), rationale, [week])
+    return plan.as_draft(plan.load(), rationale, [week]) | {"expected": {"result": "The week still holds every session.", "check_on": "2026-12-20", "measure": ""}}
 
 
 def session_in(draft: dict, title: str) -> dict:
