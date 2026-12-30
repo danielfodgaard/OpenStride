@@ -1,6 +1,6 @@
 ---
 name: update-paces
-description: Move the plan's paces to the athlete's current fitness after a race, a test or a run that shows it, or plan the test that would. Use when a brief says a run bears on the paces, when the athlete gives a new race result or asks if their paces still fit, or when a benchmark is due.
+description: Move the plan's paces to the athlete's current fitness after a race, a test or a run that shows it, or plan the test that would. Use when a brief says a run bears on the paces, when the athlete gives a new race result or asks if their paces still fit, when a benchmark is due, or when sessions at a pace keep feeling too hard or too easy.
 ---
 
 # Keeping the paces current
@@ -17,6 +17,16 @@ Every training pace comes from one race result. When fitness moves, the paces sh
 - A result that isn't in the record (a race without the watch, an official time that differs) you give yourself: `--race`, `--time`, `--date`.
 - The easy pace improving, or quality sessions coming out faster than target, is not a result. It is a reason to test.
 - In the last ten days before the race leave the paces alone. Use the result to talk about the race pace instead.
+
+## Do the zones fit how they run?
+
+The formula fits an average runner. This athlete may hold more or less than it says, most often at the ends: the marathon pace of someone with little endurance, the short reps of someone with little speed. Hold each pace against the last four weeks (`openstride metrics runs`: pace, heart rate, RPE and `quality` for each run), and what they said:
+
+- **Easy:** is it easy? RPE 2 to 4, and heart rate well below threshold. If easy runs keep coming out faster than the range at a low heart rate and RPE, the range may be too slow, and they are not running undisciplined. If they need RPE 5 to hold it, it is too fast.
+- **Threshold and intervals:** can they finish the work at the pace, around RPE 7 for threshold and 8 to 9 for intervals? Reps that fade in session after session point to a pace that is too fast; reps that end fresh, to one that is too slow.
+- **Heart-rate zones:** they are the provider's, in `athlete/profile.yaml`, and often rest on a max heart rate worked out from age. When a run shows a higher heart rate than their max, or easy running lands in zone 3, doubt the zones before the athlete. Check the recording for a spike first. You cannot change them: tell the athlete what to correct at the provider.
+
+It takes three sessions of a kind, on comparable days, to say that a zone is wrong. Then say so, how sure you are, and suggest a test to settle it. If waiting for the test costs them, draft that one pace moved in the coming sessions with the plan-change skill, as a trial, with an `Expect:` line in the journal.
 
 ## Make the draft
 

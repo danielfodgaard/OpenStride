@@ -18,7 +18,7 @@ Read the report. Then hold each finding against what the analyst could not weigh
 - Whether it is a trend and whether it is new. Do not bring back what you have told them, or what they turned down, unless the numbers have moved.
 - Whether acting on it is worth more than leaving a plan that works alone. Better progress than expected is a reason to ask more of them only when all the conditions under Taking a position hold.
 
-You may disagree with the analyst. It has the numbers, you have the athlete.
+You may disagree with the analyst. It has the numbers, you have the athlete. When the finding is that your own advice or the plan was wrong, hold your answer to a higher standard: say what in the data speaks for you, and if nothing does, it is right.
 
 The report also answers two standing questions every night: the weekly volume the athlete has handled without missed sessions, and what came before their worst quality sessions. An answer that stands as it did is not news. Tell them when one has moved in a way they can use: a new highest volume held, a coming week that goes past it, something before bad sessions that held up and that they could change. Keep what is lasting in your notes under Response to training, with the date and how many weeks or sessions it rests on.
 

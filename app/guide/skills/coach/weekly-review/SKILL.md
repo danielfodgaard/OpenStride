@@ -17,6 +17,7 @@ For a longer view, `openstride metrics` has the checks and the standing question
 - Missed and skipped sessions: a skip is the athlete's choice and not a miss, and a single one of either is not worth raising. A pattern is: the same day or kind again, or two or more in two weeks. `openstride metrics weeks` counts both week by week. Ask what is behind it, and hold it against what they agreed to.
 - The goal: `goal_check` in `openstride paces`. When there is a `suggestion` or `benchmark_due` is true, the verdict rests on an old result, so say that it is uncertain and what would settle it.
 - Load against form: is fatigue where a week like this should leave it? Is anything in wellness drifting the wrong way for more than a day or two?
+- Your own advice: read the `Expect:` lines in the last weeks' journal whose day has passed. Did it happen? Where it did not, was the advice wrong, or was it not followed? Where sessions failed or were skipped, was the plan at fault?
 - The week ahead: does it still fit, given how this one went and the volume they have handled without missed sessions?
 
 ## Write
@@ -25,4 +26,4 @@ For a longer view, `openstride metrics` has the checks and the standing question
 
 ## Say
 
-A short message: the week in one or two sentences with the numbers that matter, one thing done well, one thing to watch, where they stand on the goal, and what the coming week asks. The goal is one plain sentence every week: on track, behind or too easy, with the race time their fitness predicts today against the one they want. Behind or too easy for the second week running, say what you would do about it: train differently, or change the goal. Leave the goal out when there is no goal time. Show the week card (`openstride show week last`) if it helps. Propose a change only if the plan-change skill's bar is met; otherwise say the plan stands. End with at most one question.
+A short message: the week in one or two sentences with the numbers that matter, one thing done well, one thing to watch, where they stand on the goal, and what the coming week asks. The goal is one plain sentence every week: on track, behind or too easy, with the race time their fitness predicts today against the one they want. Behind or too easy for the second week running, say what you would do about it: train differently, or change the goal. Leave the goal out when there is no goal time. When something you advised turned out wrong, say so in a sentence, with what you change; when nothing did, do not mention it. Show the week card (`openstride show week last`) if it helps. Propose a change only if the plan-change skill's bar is met; otherwise say the plan stands. End with at most one question.

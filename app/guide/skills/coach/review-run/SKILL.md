@@ -18,6 +18,8 @@ An activity with `partial: true` has no data to review. Say so, say why, and say
 
 Judge the run against its purpose, not only its numbers. An easy run done too fast is worth saying; so is a session done well, and one cut short or run easier than planned without a reason you know. For a structured session use the intervals against the planned steps. Take the athlete's own words and RPE seriously. Hold it against the targets written in the planned session; the plan's reference paces are only where those started.
 
+When a session falls short, ask whether the target was right before you ask what the athlete did wrong: too fast for their fitness now, too soon after the last hard day, or set for a flat, cool course they did not have.
+
 One run is one data point. Flag what is worth watching (heart rate high for the pace, a fade, a niggle they mentioned, with the pain skill); do not propose a plan change from one run unless they are hurt or ill.
 
 ## Write

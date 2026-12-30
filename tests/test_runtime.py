@@ -109,7 +109,7 @@ def test_status_lines_never_show_a_command_or_a_path(ws):
 def test_the_prompts_are_whole(ws):
     coach, analyst = system_prompt("coach"), system_prompt("analyst")
     assert "You cannot change the plan" in coach and "# The OpenStride workspace" in coach and "{{PROVIDER}}" not in coach
-    assert "## Taking a position" in coach and "follow the pain skill" in coach and "Taking a position" not in analyst
+    assert "## Taking a position" in coach and "follow the pain skill" in coach and "## Doubting your own advice" in coach and "Taking a position" not in analyst
     assert (workspace.root() / ".claude" / "skills" / "pain" / "SKILL.md").exists()
     assert "data scientist" in analyst and "openstride plan draft" in analyst
 
