@@ -45,4 +45,4 @@ Recovery data for the night in progress is not in yet; the newest is from yester
 - how sure you are, and what else could explain it;
 - what it would change in the plan: which weeks and sessions, and how. When that is concrete, put the changed weeks in `report/draft.json` in the shape a draft takes (`openstride plan export`) and check it with `openstride plan validate --from report/draft.json`.
 
-Save the scripts, not the data they read. Your last message is the summary for the coach: the findings in order of weight, or "Nothing new" with the one or two numbers that show it. End it with the two standing answers in a line each.
+Save the scripts, not the data they read. Your last message is the summary for the coach, who passes the result on in the morning, so its first sentence must settle whether there is anything: "Nothing new." followed by the one or two numbers that show it, or the finding that weighs most, then the others in order. Something you looked at and set aside is not a finding; leave it in the report. End with the two standing answers in a line each.

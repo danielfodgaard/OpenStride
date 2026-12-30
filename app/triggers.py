@@ -195,22 +195,44 @@ def start_nightly(hub, today: date, synced: dict) -> None:
     remember("nightly_analysis", {"date": today.isoformat(), "run": run["id"]})
 
 
-def deliver_nightly(hub, today: date) -> bool:
-    """Give the coach what the nightly run found, once, when it is done and the night is over."""
+def nightly_running() -> bool:
+    return analyst.running((state().get("nightly_analysis") or {}).get("run") or "")
+
+
+def take_nightly(hub, today: date) -> str | None:
+    """What came of the nightly run, in words for the coach, once. None when there is nothing to pass on."""
     night = state().get("nightly_analysis") or {}
     if not night.get("run") or analyst.running(night["run"]):
-        return False
+        return None
     remember("nightly_analysis", {"date": night["date"], "run": ""})
     run = analyst.status(night["run"])
     if night["date"] < (today - timedelta(days=1)).isoformat():
-        return False  # held back by the budget cap for days: old news
+        return None  # held back by the budget cap for days: old news
     if run["state"] != "done":
         log.warning("The nightly analysis %s did not finish: %s", night["run"], run.get("error") or "it was cut off")
         hub.stream.append("notice", level="warning", text=f"Last night's analysis did not finish: {run.get('error') or 'it was cut off, most likely by a restart of the server.'}")
-        return False
+        return None
     where = f" The report is reports/{run['report']}/report.md." if run["report"] else ""
-    hub.agent.enqueue("brief", f"The analyst's nightly check is done.{where} The athlete has not seen it. Follow the nightly-findings skill.\n\nIts summary:\n{run['summary'] or run['error']}", "nightly_analysis")
-    return True
+    return f"The analyst's nightly check is done.{where} The athlete has not seen it. Follow the nightly-findings skill.\n\nIts summary:\n{run['summary'] or run['error']}"
+
+
+def deliver_nightly(hub, today: date) -> bool:
+    """Give the coach what the nightly run found on its own, when no morning brief will carry it."""
+    found = take_nightly(hub, today)
+    if found:
+        hub.agent.enqueue("brief", found, "nightly_analysis")
+    return bool(found)
+
+
+def morning_brief_ahead(on: dict, data: dict, now: datetime) -> bool:
+    """Whether today's morning brief is still to come, so that what the night found can wait for it."""
+    if not on["morning_brief"] or data.get("morning_brief") == now.date().isoformat():
+        return False
+    try:
+        start = minutes(on["morning_brief_time"])
+    except ValueError:
+        start = minutes("07:30")
+    return now.hour * 60 + now.minute < start + LATE_MINUTES
 
 
 def tick(hub, now: datetime | None = None) -> list[str]:
@@ -241,7 +263,7 @@ def tick(hub, now: datetime | None = None) -> list[str]:
 
     night = quiet(now, settings)
     doc = plan.load()
-    if not night and deliver_nightly(hub, today):  # before the morning brief, so that one can build on it
+    if not night and not morning_brief_ahead(on, data, now) and deliver_nightly(hub, today):
         fired.append("nightly_findings")
         data = state()
     if on["nightly_analysis"] and provider is not None and doc is not None and doc.request.race_date >= today \
@@ -269,13 +291,16 @@ def tick(hub, now: datetime | None = None) -> list[str]:
             fired.append("block_review")
             data = state()
 
-    if not night and not unanswered(hub):
-        if on["morning_brief"] and due(on["morning_brief_time"], "07:30", now) and data.get("morning_brief") != today.isoformat():
-            remember("morning_brief", today.isoformat())
-            hub.agent.enqueue("brief", "Morning. Follow the daily-brief skill.", "morning_brief")
-            fired.append("morning_brief")
-            data = state()
-        if on["wellness_signal"] and data.get("wellness_signal") != today.isoformat():
+    if not night:
+        answered = not unanswered(hub)
+        if on["morning_brief"] and due(on["morning_brief_time"], "07:30", now) and data.get("morning_brief") != today.isoformat() and not nightly_running():
+            found = take_nightly(hub, today)
+            if found or answered:  # what the night found is told every morning, answered or not
+                remember("morning_brief", today.isoformat())
+                hub.agent.enqueue("brief", "Morning. Follow the daily-brief skill." + (f"\n\nThis brief carries the result of the night, also when there is nothing new. {found}" if found else ""), "morning_brief")
+                fired.append("morning_brief")
+                data = state()
+        if answered and on["wellness_signal"] and data.get("wellness_signal") != today.isoformat():
             signal = wellness_signal(today)
             if signal:
                 remember("wellness_signal", today.isoformat())

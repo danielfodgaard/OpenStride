@@ -210,13 +210,13 @@ def test_the_nightly_run_syncs_reports_to_the_coach_and_waits_for_morning(demo_w
     heard = []
     fired = nightly(finding, datetime(2026, 11, 25, 2, 59), THREE, datetime(2026, 11, 25, 3, 1), MORNING, datetime(2026, 11, 25, 7, 31),
                     before=lambda: heard.append([item.origin for item in hub.agent.pending]))
-    assert fired == [[], ["nightly_analysis"], [], ["nightly_findings"], ["morning_brief"]]
-    assert heard == [[], [], [], ["nightly_analysis"], ["nightly_analysis", "morning_brief"]]
+    assert fired == [[], ["nightly_analysis"], [], [], ["morning_brief"]]
+    assert heard == [[], [], [], [], ["morning_brief"]]
     assert mirror.last_synced() >= synced and len(hub.runtime.requests) == 1
     prompt = hub.runtime.requests[0].prompt
     assert "nightly-check skill" in prompt and "synced just before this run" in prompt and "newest wellness day is 2026-11-2" in prompt
     brief = hub.agent.pending[0].text
-    assert "nightly-findings skill" in brief and "9 s/km ahead" in brief and "/report.md" in brief
+    assert "daily-brief skill" in brief and "nightly-findings skill" in brief and "9 s/km ahead" in brief and "/report.md" in brief
     report = analyst.reports()[0]
     assert report["title"] == "Nightly check: easy pace is ahead" and report["id"] in brief
     assert [path.name for path in (analyst.runs_dir() / report["id"]).iterdir()] == ["run.json"]
@@ -263,3 +263,50 @@ def test_what_the_nightly_run_led_to_does_not_hold_back_the_morning_brief(queued
     settings(morning_brief=True, week_end=False)
     hub.stream.append("message", role="coach", text="You are ahead of the plan.", origin="nightly_analysis")
     assert triggers.tick(hub, datetime(2026, 11, 25, 7, 45)) == ["morning_brief"]
+
+
+HALF_PAST_SEVEN = datetime(2026, 11, 25, 7, 30)
+
+
+def nothing_new(request):
+    yield ("say", "Nothing new.")
+
+
+def test_the_morning_brief_says_so_when_the_night_found_nothing_even_if_the_last_one_went_unanswered(demo_ws):
+    settings(morning_brief=True, week_end=False)
+    hub.stream.append("message", role="coach", text="Easy day today.", origin="morning_brief")
+    assert nightly(nothing_new, THREE, MORNING, HALF_PAST_SEVEN, datetime(2026, 11, 25, 7, 31)) == [["nightly_analysis"], [], ["morning_brief"], []]
+    [item] = hub.agent.pending
+    assert item.origin == "morning_brief" and "also when there is nothing new" in item.text and item.text.endswith("Nothing new.")
+
+
+def test_with_the_morning_brief_off_the_findings_come_on_their_own(demo_ws):
+    settings(week_end=False)
+    assert nightly(finding, THREE, MORNING, HALF_PAST_SEVEN) == [["nightly_analysis"], ["nightly_findings"], []]
+    assert [item.origin for item in hub.agent.pending] == ["nightly_analysis"]
+
+
+def test_findings_come_on_their_own_when_the_time_for_the_morning_brief_has_passed(demo_ws):
+    settings(morning_brief=True, week_end=False)
+    assert nightly(finding, THREE, datetime(2026, 11, 25, 10, 30)) == [["nightly_analysis"], ["nightly_findings"]]
+
+
+def test_the_morning_brief_waits_for_a_nightly_run_still_at_work(queued, monkeypatch):
+    settings(morning_brief=True, week_end=False, nightly_analysis=False)
+    run = analyst.new_run("Nightly check", False, "", nightly=True)
+    triggers.remember("nightly_analysis", {"date": "2026-11-25", "run": run["id"]})
+    monkeypatch.setattr(analyst, "running", lambda run_id: run_id == run["id"])
+    assert triggers.tick(hub, HALF_PAST_SEVEN) == [] and queued() == []
+    analyst.save(run | {"state": "done", "summary": "Nothing new."})
+    monkeypatch.setattr(analyst, "running", lambda run_id: False)
+    assert triggers.tick(hub, datetime(2026, 11, 25, 7, 40)) == ["morning_brief"]
+    assert "Nothing new." in queued()[0][1]
+
+
+def test_a_nightly_run_that_did_not_finish_is_not_passed_off_as_nothing_new(queued):
+    settings(morning_brief=True, week_end=False, nightly_analysis=False)
+    run = analyst.new_run("Nightly check", False, "", nightly=True)
+    triggers.remember("nightly_analysis", {"date": "2026-11-25", "run": run["id"]})
+    assert triggers.tick(hub, HALF_PAST_SEVEN) == ["morning_brief"]
+    assert queued() == [("morning_brief", "Morning. Follow the daily-brief skill.")]
+    assert len([e for e in hub.stream.history() if e["type"] == "notice" and "did not finish" in e["text"]]) == 1

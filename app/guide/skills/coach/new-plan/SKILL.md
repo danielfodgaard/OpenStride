@@ -36,7 +36,7 @@ Ask for what is missing a few questions at a time, the most important first: the
 - `openstride dates --race <date>` gives the number of weeks and each week's Monday. The plan has exactly those weeks, numbered from 1.
 - `openstride paces --race <recent> --time <time> --goal-race <race> --goal-time <goal>` gives the reference paces and both VDOTs. If the goal VDOT is more than about 2 points per 8 weeks above the current one, say so plainly now, before building anything.
 
-Tell the athlete in two or three sentences what you are about to build and check it is what they want.
+Tell the athlete in two or three sentences what you are about to build, ask if it is what they want, and end your turn. Build once they have said yes: it is a long and costly run, and a wrong assumption wastes it.
 
 ## 4. Build it
 
@@ -46,7 +46,7 @@ Hand the build to the analyst, with everything it needs in `--context`: the comp
 openstride analyse "Build the training plan for this request and draft it for approval (build-plan skill)." --context "<request JSON, paces, and what should shape the plan>"
 ```
 
-It drafts the plan as a proposal; the athlete sees it as a card. When the analyst reports back, explain the plan in your own words: the shape of the block, the key sessions, where it is cautious and why, and any warning the validator raised. If the analyst cannot run, build the draft yourself the same way (the build-plan rules below apply to you too) and draft it with `openstride plan draft --from <file> --new`.
+It drafts the plan as a proposal; the athlete sees it as a card. When the analyst reports back, explain the plan in your own words: the shape of the block, the key sessions, where it is cautious and why, and any warning the validator raised. If the analyst cannot run, build it yourself by the rules below, in the shape `GUIDE.md` gives, and draft it with `openstride plan draft --from <file> --new`.
 
 Coaching rules for the plan, whoever builds it: start volume near the current weekly volume and raise it at most about 10% a week with a lighter week every third or fourth; long run on the long-run day; no two hard runs (tempo, intervals, long) on consecutive days, across the week boundary too; taper one to three weeks by race distance; the last week has the race on race day and nothing after it; strength never the day before the long run or the race; cross-training replaces easy volume, not quality.
 

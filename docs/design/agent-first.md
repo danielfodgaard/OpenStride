@@ -260,7 +260,7 @@ Skills are text. They get better when the athlete or a contributor edits them, a
 
 **The analyst is a subagent, not a second product.** The harness's subagent mechanism starts it; what makes it the analyst is where it runs and what it is given. See the next section.
 
-**Models and effort.** The conversation runs on Claude Opus 5.5 at high effort, as today's default. Trigger-initiated turns run at medium effort. The analyst runs on the same model as the conversation, because its work is the kind that rewards capability, at an effort the caller chooses; cheap bulk reads inside an analyst run go to Claude Sonnet 5.5 subagents of its own. All of these are settings the athlete can change by asking, and a stronger model is a one-line change, which is the point.
+**Models and effort.** The conversation runs on Claude Opus 5.6 at high effort, as today's default. Trigger-initiated turns run at medium effort. The analyst runs on Claude Fable 5.2, a stronger model than the conversation's, because its work is the kind that rewards capability, at an effort the caller chooses; cheap bulk reads inside an analyst run go to Claude Sonnet 5.5 subagents of its own. All of these are settings the athlete can change by asking, and a stronger model is a one-line change, which is the point.
 
 ## The analyst
 
@@ -274,7 +274,7 @@ The interface agent is good at the everyday: reading the last run, explaining a 
 
 - a report folder under `reports/`, with the Markdown report, the charts, the scripts and the derived data
 - cards, through `show table`, which the server renders into the stream under the interface agent's reply
-- a proposal, through `plan draft`, when the question was about the plan or the findings warrant one, which lands as the same approval card as any other
+- a proposal, through `plan draft`, when the question asked for one (a change the findings call for is described in the report, and the interface agent decides), which lands as the same approval card as any other
 - additions to `athlete/gear.yaml` or a suggested note for `memory.md`, handed back to the interface agent to write, since the analyst does not write the workspace
 
 The interface agent reads the summary, tells the athlete what was found in its own words, and shows the cards. The athlete can ask to see the report, the scripts or the data behind any number.
@@ -360,11 +360,11 @@ Omarchy briefs the agent when the system does something. OpenStride briefs it wh
 | Trigger | When | What the agent does, by its skill |
 |---|---|---|
 | New activity | A sync finds one, from whichever provider is active | Reviews it against the planned session, writes the review on the activity and in the journal, matches it if the automatic match looks wrong, asks one question if something is unclear, drafts a proposal only if a trend warrants one |
-| Morning brief | A time the athlete sets; off by default | Two lines: today's session in context, one thing worth knowing from wellness |
+| Morning brief | A time the athlete sets; off by default | Two lines: today's session in context, one thing worth knowing from wellness. Then what the nightly analysis found, or that it found nothing new |
 | Wellness signal | A sync shows an anomaly intervals.icu flags, or a sharp drop in HRV, sleep or form against the athlete's own baseline | Says so, asks how they feel, may propose an easier day |
 | Week end | The last planned day of the week has passed | The weekly review: planned against done, load against form, what the next week needs; proposals if so. The numbers come from an analyst run |
 | Block review | Every four weeks of a plan; off by default | An analyst run over the block: trends, what worked, what to change, as a report and possibly a proposal |
-| Nightly analysis | 3:00 each night while there is a plan | Syncs, then an analyst run over everything for a reason to improve the plan. It reports to the coach only: the server refuses it a card or a draft. When quiet hours end the coach judges the findings and stays silent, tells the athlete, or drafts a proposal |
+| Nightly analysis | 3:00 each night while there is a plan | Syncs, then an analyst run over everything for a reason to improve the plan. It reports to the coach only: the server refuses it a card or a draft. The coach judges the findings in the morning brief and always says what came of them. With that brief off, it does so when quiet hours end, and stays silent, tells the athlete, or drafts a proposal |
 | Plan ends | The day after the race | The race report, an analyst run, and the plan-history entry in memory; asks what is next |
 | Calendar drift | A sync finds a planned event changed on the provider | Asks what the athlete wants |
 | Sync or budget problem | The connector fails, or spend passes the monthly cap in settings | Tells the athlete once, with what to do |

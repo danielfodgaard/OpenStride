@@ -11,7 +11,7 @@ dependencies = [
     "python-multipart",
     "httpx",
     "pyyaml",
-    "claude-agent-sdk>=0.2.180",
+    "claude-agent-sdk>=0.2.205",
     "garmin-connect-personal-api-python>=1,<2",
 ]
 

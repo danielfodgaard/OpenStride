@@ -78,7 +78,7 @@ def test_settings_fall_back_to_defaults_when_the_file_is_broken(ws):
     settings = workspace.settings()
     assert settings["triggers"]["morning_brief"] is True
     assert settings["triggers"]["new_activity"] is True  # the wrong type is ignored
-    assert settings["sync_minutes"] == 30 and settings["models"]["main"] == "claude-opus-5-5"
+    assert settings["sync_minutes"] == 30 and settings["models"]["main"] == "claude-opus-5-6" and settings["models"]["analyst"] == "claude-fable-5-2"
     path.write_text(": : not yaml [")
     assert workspace.settings()["sync_minutes"] == 15
 
@@ -92,6 +92,23 @@ def test_init_is_safe_to_repeat_and_keeps_what_the_agent_wrote(ws):
     assert (workspace.root() / ".claude" / "skills" / "review-run" / "SKILL.md").exists()
     assert "{{PROVIDER}}" not in (workspace.root() / "GUIDE.md").read_text()
     assert os.stat(workspace.state() / "secrets").st_mode & 0o077 == 0
+
+
+def test_an_existing_workspace_moves_to_the_new_default_models_once_and_keeps_a_model_the_athlete_chose(ws):
+    path, marker = workspace.root() / "settings.yaml", workspace.state() / "models-moved"
+    marker.unlink()
+    path.write_text("# mine\nmodels:\n  main: claude-opus-5-5\n  analyst: claude-opus-5-5\n  helper: claude-sonnet-5-5\nquiet_hours:\n  from: 22:15\n")
+    workspace.init()
+    assert workspace.settings()["models"] == {"main": "claude-opus-5-6", "analyst": "claude-fable-5-2", "helper": "claude-sonnet-5-5"}
+    assert path.read_text().startswith("# mine\n") and "from: 22:15" in path.read_text()
+    assert workspace.changed(["settings.yaml"]) == []
+    path.write_text("models:\n  main: claude-opus-5-5\n")  # put back by hand afterwards: theirs to choose
+    workspace.init()
+    assert workspace.settings()["models"]["main"] == "claude-opus-5-5"
+    marker.unlink()
+    path.write_text("models:\n  analyst: claude-sonnet-5-5\n")
+    workspace.init()
+    assert workspace.settings()["models"]["analyst"] == "claude-sonnet-5-5"
 
 
 def test_the_sandboxs_empty_placeholders_are_swept_and_real_files_are_not(ws):

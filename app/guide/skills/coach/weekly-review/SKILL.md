@@ -20,8 +20,8 @@ For a longer view, `openstride metrics` has the checks and the standing question
 
 ## Write
 
-`journal/weeks/<year>-W<week>.md`: what was planned, what was done, what you conclude, what to watch next week. A few lines. Update your notes if the week showed something lasting.
+`journal/weeks/YYYY-Www.md`, named by the ISO calendar week and not the plan's week number (`2026-W48.md`): what was planned, what was done, what you conclude, what to watch next week. A few lines. Update your notes if the week showed something lasting.
 
 ## Say
 
-A short message: the week in one or two sentences with the numbers that matter, one thing done well, one thing to watch, and what the coming week asks. Show the week card or the volume card if it helps. Propose a change only if the plan-change skill's bar is met; otherwise say the plan stands. End with at most one question.
+A short message: the week in one or two sentences with the numbers that matter, one thing done well, one thing to watch, and what the coming week asks. Show the week card (`openstride show week last`) if it helps. Propose a change only if the plan-change skill's bar is met; otherwise say the plan stands. End with at most one question.
