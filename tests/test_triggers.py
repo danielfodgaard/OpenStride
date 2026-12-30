@@ -91,7 +91,7 @@ def test_a_failed_sync_is_told_once(queued):
 
 
 def test_the_week_end_review_fires_once_after_the_week_is_over(queued):
-    settings()
+    settings(morning_brief=False)
     assert triggers.tick(hub, WEDNESDAY_NOON) == ["week_end"]  # week 3 ended on Sunday
     assert queued() == [("week_end", "Week 3 of the plan is over. Follow the weekly-review skill.")]
     assert triggers.tick(hub, WEDNESDAY_NOON) == []
@@ -251,7 +251,7 @@ def test_no_nightly_run_when_there_is_nothing_to_improve_or_it_is_off(demo_ws, w
 
 
 def test_a_nightly_run_lost_to_a_restart_is_mentioned_once_and_not_judged(demo_ws):
-    settings(week_end=False)
+    settings(morning_brief=False, week_end=False)
     run = analyst.new_run("Nightly check", False, "", nightly=True)
     triggers.remember("nightly_analysis", {"date": "2026-11-25", "run": run["id"]})
     assert nightly(finding, MORNING, datetime(2026, 11, 25, 7, 6)) == [[], []]
@@ -281,7 +281,7 @@ def test_the_morning_brief_says_so_when_the_night_found_nothing_even_if_the_last
 
 
 def test_with_the_morning_brief_off_the_findings_come_on_their_own(demo_ws):
-    settings(week_end=False)
+    settings(morning_brief=False, week_end=False)
     assert nightly(finding, THREE, MORNING, HALF_PAST_SEVEN) == [["nightly_analysis"], ["nightly_findings"], []]
     assert [item.origin for item in hub.agent.pending] == ["nightly_analysis"]
 

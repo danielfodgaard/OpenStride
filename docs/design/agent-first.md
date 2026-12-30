@@ -360,7 +360,7 @@ Omarchy briefs the agent when the system does something. OpenStride briefs it wh
 | Trigger | When | What the agent does, by its skill |
 |---|---|---|
 | New activity | A sync finds one, from whichever provider is active | Reviews it against the planned session, writes the review on the activity and in the journal, matches it if the automatic match looks wrong, asks one question if something is unclear, drafts a proposal only if a trend warrants one |
-| Morning brief | A time the athlete sets; off by default | Two lines: today's session in context, one thing worth knowing from wellness. Then what the nightly analysis found, or that it found nothing new |
+| Morning brief | 7:30, or a time the athlete sets | Two lines: today's session in context, one thing worth knowing from wellness. Then what the nightly analysis found, or that it found nothing new |
 | Wellness signal | A sync shows an anomaly intervals.icu flags, or a sharp drop in HRV, sleep or form against the athlete's own baseline | Says so, asks how they feel, may propose an easier day |
 | Week end | The last planned day of the week has passed | The weekly review: planned against done, load against form, what the next week needs; proposals if so. The numbers come from an analyst run |
 | Block review | Every four weeks of a plan; off by default | An analyst run over the block: trends, what worked, what to change, as a report and possibly a proposal |

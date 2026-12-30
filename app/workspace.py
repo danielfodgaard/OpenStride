@@ -48,7 +48,7 @@ DEFAULT_SETTINGS = {
         "week_end": True,
         "plan_end": True,
         "calendar_drift": True,
-        "morning_brief": False,
+        "morning_brief": True,
         "morning_brief_time": "07:30",
         "wellness_signal": False,
         "block_review": False,
@@ -60,9 +60,12 @@ DEFAULT_SETTINGS = {
     "nutrition": {"resting_covers_training": True},
 }
 
-# A workspace has its settings written out in full, so a new default model does not reach one that exists by itself.
-# Moved once per workspace, and only where the setting is still the old default: role -> (old, new).
-MODEL_MOVES = {"main": ("claude-opus-5-5", "claude-opus-5-6"), "analyst": ("claude-opus-5-5", "claude-fable-5-2")}
+# A workspace has its settings written out in full, so a new default does not reach one that exists by itself.
+# Each group is moved once per workspace, and only where the setting is still the old default: marker -> {key: (old, new)}.
+DEFAULT_MOVES = {
+    "models-moved": {"main": ("claude-opus-5-5", "claude-opus-5-6"), "analyst": ("claude-opus-5-5", "claude-fable-5-2")},
+    "morning-brief-moved": {"morning_brief": ("false", "true")},
+}
 
 MEMORY_TEMPLATE = """# Profile
 (age range, years running, races and times worth knowing, typical weekly volume over the years, other sports)
@@ -377,16 +380,18 @@ def install_guide() -> None:
     write_file(root() / ".gitignore", GITIGNORE)
 
 
-def move_models() -> None:
-    marker, path = state() / "models-moved", root() / "settings.yaml"
-    if marker.exists():
-        return
-    text = path.read_text()
-    for role, (old, new) in MODEL_MOVES.items():
-        text = re.sub(rf"""(\b{role}:\s*['"]?){re.escape(old)}\b""", rf"\g<1>{new}", text)
-    if text != path.read_text():
-        write_file(path, text)
-    write_file(marker, now_iso())
+def move_defaults() -> None:
+    path = root() / "settings.yaml"
+    for name, moves in DEFAULT_MOVES.items():
+        marker = state() / name
+        if marker.exists():
+            continue
+        before = text = path.read_text()
+        for key, (old, new) in moves.items():
+            text = re.sub(rf"""(\b{key}:\s*['"]?){re.escape(old)}\b""", rf"\g<1>{new}", text)
+        if text != before:
+            write_file(path, text)
+        write_file(marker, now_iso())
 
 
 def init() -> None:
@@ -402,7 +407,7 @@ def init() -> None:
         install_guide()
         if not (root() / "settings.yaml").exists():
             write_file(root() / "settings.yaml", dump_yaml(DEFAULT_SETTINGS))
-        move_models()
+        move_defaults()
         if not (root() / "athlete" / "memory.md").exists():
             write_file(root() / "athlete" / "memory.md", MEMORY_TEMPLATE)
         commit_protected("Workspace set up" if not head() else "Guide and skills updated", [".gitignore", "GUIDE.md", ".claude"])
