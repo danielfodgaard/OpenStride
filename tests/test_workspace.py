@@ -111,6 +111,19 @@ def test_an_existing_workspace_moves_to_the_new_default_models_once_and_keeps_a_
     assert workspace.settings()["models"]["analyst"] == "claude-sonnet-5-5"
 
 
+def test_the_morning_brief_is_on_by_default_and_turned_on_once_in_an_existing_workspace(ws):
+    path = workspace.root() / "settings.yaml"
+    assert workspace.settings()["triggers"]["morning_brief"] is True
+    (workspace.state() / "morning-brief-moved").unlink()  # as on a server that already has the new models
+    path.write_text("triggers:\n  morning_brief: false\n  morning_brief_time: 06:45\n  wellness_signal: false\n")
+    workspace.init()
+    on = workspace.settings()["triggers"]
+    assert on["morning_brief"] is True and on["morning_brief_time"] == "06:45" and on["wellness_signal"] is False
+    path.write_text("triggers:\n  morning_brief: false\n")  # turned off afterwards: it stays off
+    workspace.init()
+    assert workspace.settings()["triggers"]["morning_brief"] is False
+
+
 def test_the_sandboxs_empty_placeholders_are_swept_and_real_files_are_not(ws):
     root = workspace.root()
     for name in (".env", "package.json", "yarn.lock"):

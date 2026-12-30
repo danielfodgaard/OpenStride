@@ -42,7 +42,7 @@ The full reasoning is in [docs/design/agent-first.md](docs/design/agent-first.md
 
 **It can look things up.** The coach searches the web and reads pages for what your data can't say: a race's course and cut-offs, the weather on race day, a shoe, the numbers on a gel, what the research says. It links to where a fact came from. It is told to search for the subject and never for you: no name, health or data in a search. A search costs about a cent, on top of what the coach reads, and goes on the same API bill.
 
-**The coach checks in.** A review when a run arrives, a look back when a week ends, a report after the race. Optional: a morning brief, a wellness signal, a four-week block review. Quiet hours and a monthly budget are settings you change by asking.
+**The coach checks in.** A review when a run arrives, a look back when a week ends, a report after the race, a brief every morning. Optional: a wellness signal, a four-week block review. Quiet hours and a monthly budget are settings you change by asking.
 
 **Every night the plan is looked over.** At 3:00 the newest data is synced and the analyst goes over all of it for a reason to improve the plan: recovery (HRV, resting heart rate, sleep), progress ahead of or behind what the plan expected, patterns nobody asked about. It reports only to the coach. In the morning the coach weighs it against what it knows about you and decides: tell you, draft a change for you to approve, or leave the plan alone. With the morning brief on, the result is part of it every day, also when nothing new was found; with it off, you hear only what matters.
 

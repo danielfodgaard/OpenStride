@@ -101,12 +101,12 @@ def test_plan_apply_from_the_command_line_still_needs_the_athletes_token(demo_ws
 
 
 def test_settings_are_read_and_changed_with_their_types_checked(ws):
-    assert run_cli("settings", "get", "triggers.morning_brief")[0].strip() == "False"
-    run_cli("settings", "set", "triggers.morning_brief", "true")
+    assert run_cli("settings", "get", "triggers.morning_brief")[0].strip() == "True"
+    run_cli("settings", "set", "triggers.morning_brief", "false")
     run_cli("settings", "set", "quiet_hours.from", "22:00")
     run_cli("settings", "set", "budget.monthly_usd", "15")
     settings = workspace.settings()
-    assert settings["triggers"]["morning_brief"] is True and settings["quiet_hours"]["from"] == "22:00" and settings["budget"]["monthly_usd"] == 15
+    assert settings["triggers"]["morning_brief"] is False and settings["quiet_hours"]["from"] == "22:00" and settings["budget"]["monthly_usd"] == 15
     _, err = run_cli("settings", "set", "triggers.morning_brief", "sometimes", expect=1)
     assert "takes a bool" in err
     _, err = run_cli("settings", "set", "triggers.nonsense", "true", expect=1)
