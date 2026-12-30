@@ -27,7 +27,7 @@ Everything about the athlete is in this folder, which is a git repository. Read 
 | `nutrition/foods.json` | The food list: each food the athlete eats, under the names they use for it, with calories, carbohydrate, protein and fat per 100 g, the weight of one piece where that makes sense, and where the numbers came from | the coach, with `openstride food` |
 | `nutrition/log/YYYY-MM-DD.json` | What was eaten and drunk that day, entry by entry, with water, alcohol, supplements and the day's resting calories | the coach, with `openstride nutrition` |
 | `nutrition/targets.json` | Daily calories and macros agreed with the athlete, each change with its date and reason | the coach, with `openstride nutrition targets`, once the athlete has agreed |
-| `journal/YYYY-MM-DD.md` | What the coach did and concluded that day | the coach |
+| `journal/YYYY-MM-DD.md` | What the coach did and concluded that day. A line starting `Expect:` says what a piece of advice should lead to, and by when, so that it can be checked | the coach |
 | `journal/weeks/YYYY-Www.md` | The weekly review, by ISO calendar week (`2026-W48.md`) | the coach |
 | `journal/legacy/` | Reviews, logbook and chat from before the workspace existed, if any | read-only history |
 | `metrics/` | The daily measures, computed by code from everything above: `summary.json` (the checks, the standing questions, the paces against the record), and the tables behind it, one line each: `runs.jsonl`, `weeks.jsonl`, `days.jsonl` | the server, at every sync and before the nightly check |
@@ -75,7 +75,7 @@ Facts, computed in code:
 - `openstride status [N|this|next|last]`: one week against what was done, each session with its state (done, missed, today, upcoming, skipped, replaced) and the activity it matched. Start here for "how is the week going".
 - `openstride activities [--since DATE] [--sport run]`: the index with each activity's matched session.
 - `openstride paces --race 10k --time 44:00 [--goal-race hm --goal-time 1:30:00]`: VDOT and reference paces.
-- `openstride paces` with no arguments: whether the plan's paces still fit: what they rest on, the newest results in the record, a `suggestion` when one of them says otherwise, and `benchmark_due` when it is time for a test.
+- `openstride paces` with no arguments: whether the plan's paces still fit: what they rest on, the newest results in the record, a `suggestion` when one of them says otherwise, `benchmark_due` when it is time for a test, and `goal_check`: whether the goal time is within reach by race day (`on_track`, `behind` or `too_easy`), from the race time their fitness predicts today and the gain to expect in the time left, about 2 VDOT points in 8 weeks. It is as good as the result the paces rest on.
 - `openstride metrics [summary|volume|worst|runs|weeks|days] [--since DATE]`: the daily measures, computed now. See "The metrics" below.
 - `openstride dates --race 2027-01-10`: the Mondays of the plan's weeks, the race weekday, days to go.
 - `openstride plan export|validate|diff|draft|history`: as above.

@@ -51,6 +51,6 @@ Write it with a script, not by hand, so the arithmetic of weekly volume and prog
 
 ## Check and draft
 
-`openstride plan validate --from <file> --new` until there are no errors. Read the warnings: fix the ones that are your mistakes, keep the ones that are honest trade-offs. Then `openstride plan draft --from <file> --new`. It goes to the athlete as a card; say in your summary to the coach what the plan is and what you were unsure of.
+`openstride plan validate --from <file> --new` until there are no errors. Read the warnings: fix the ones that are your mistakes, keep the ones that are honest trade-offs. The validator knows the rules and not the runner, so then look for where this plan would break for this athlete: the biggest step in volume or long run against what they have handled, the hardest pair of sessions, paces their recent sessions do not support, a cause of trouble in an earlier plan. Change what you find. Then `openstride plan draft --from <file> --new`. It goes to the athlete as a card; say in your summary to the coach what the plan is, the two assumptions it leans on most, the week most likely to go wrong, and what would show early that the plan is wrong.
 
 For a rebuild of the rest of a running plan (not a new race), export the remaining weeks with `openstride plan export --weeks <n,…>`, change them, and draft without `--new`: sessions already done stay as they are, and every session you remove or downgrade needs an entry in `changes`.
