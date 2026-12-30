@@ -1,6 +1,6 @@
 ---
 name: analysis
-description: How to answer a question from the athlete's data with code. Use for any analysis run.
+description: How to answer a question from the athlete's data with code. Use for any question that is not the nightly check or a plan to build.
 ---
 
 # Doing an analysis
@@ -25,7 +25,6 @@ One activity in full is `activities/<key>.json`; its recording is fetched with `
 - Compare like with like: same session type, similar duration; mind hills (altitude), heat where there is a temperature channel, and treadmill or track runs.
 - Exclude or flag bad data rather than averaging it in: activities with `partial: true`, missing heart rate, GPS gaps, the first minutes of heart-rate lag.
 - With few data points, say so and give the numbers rather than a trend line. A handful of runs does not make a trend.
-- Check the headline number a second way.
 
 ## Deliver
 
@@ -33,4 +32,4 @@ One activity in full is `activities/<key>.json`; its recording is fetched with `
 
 For the athlete's stream, at most two cards: `openstride show table --from table.json` (up to 200 rows). The stream draws no charts; a chart belongs in the report. Title them with the finding, not the method.
 
-Your last message summarises for the coach.
+Your last message is the summary for the coach: the answer, the numbers it rests on, and how sure you are.

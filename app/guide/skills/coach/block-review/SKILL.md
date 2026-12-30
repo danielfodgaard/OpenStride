@@ -5,8 +5,8 @@ description: A deeper review of the last four weeks, with computed trends. Use o
 
 # The block review
 
-This is the analyst's work. Ask it for the last four weeks against the plan: volume and sessions done against planned; pace at a fixed easy heart rate over the block; how the quality sessions went against their targets; long-run heart-rate drift; fitness, fatigue and form; anything in wellness that trends. `metrics/` holds most of these already; ask it for what they mean together and what they leave out. Give it in `--context` what your notes say about the athlete and what the weekly reviews concluded.
+This is the analyst's work. Ask it (`openstride analyse`) for the last four weeks against the plan: volume and sessions done against planned; pace at a fixed easy heart rate over the block; how the quality sessions went against their targets; long-run heart-rate drift; fitness, fatigue and form; anything in wellness that trends. `metrics/` holds most of these already; ask it for what they mean together and what they leave out. Give it in `--context` what your notes say about the athlete and what the weekly reviews concluded.
 
 When it reports, tell the athlete in four to six sentences what the block shows: what improved, what did not, what to keep, what to change. Show its report card.
 
-If the findings call for a change to the coming weeks, follow the plan-change skill. Write the block's conclusion in the journal and anything lasting in your notes.
+The analyst describes a change it thinks the plan needs but does not draft it. Whether it is a good idea is yours to judge: if it is, follow the plan-change skill. Write the block's conclusion in the journal and anything lasting in your notes.

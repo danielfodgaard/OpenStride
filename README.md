@@ -74,10 +74,10 @@ Behind the coach sits a second agent that computes instead of estimating. You ne
 
 - **When it runs.** The coach hands it a question when the answer rests on numbers across many runs: a trend, anything from the recordings of more than a few activities, a block review. It also builds a new plan after the coach has asked you its questions, and writes the race report. Reviewing one run or moving a session the coach does itself. And once a night on its own, over everything; that run can show you nothing and draft nothing, the server refuses it.
 - **Where it runs.** In its own folder, `data/analyst/<run>/`, with your workspace readable and not writable. It writes Python, runs it over your activity files, and checks its result a second way.
-- **What comes back.** A report with the scripts that made it, kept under `reports/`. Tables in your conversation. A plan proposal when the question was about the plan, which reaches you as the same approval card as any other change. The coach then tells you what was found.
+- **What comes back.** A report with the scripts that made it, kept under `reports/`. Tables in your conversation. A plan proposal when the question asked for one, which reaches you as the same approval card as any other change. The coach then tells you what was found.
 - **When it takes long.** If a run outlasts the coach's turn, the coach is briefed when it finishes and comes back to you.
 - **What it needs.** Data: with a few weeks of runs it will rightly say there is no trend yet. And memory: the coach and the analyst run at the same time, about 520 MB together, so a 1 GB server wants swap ([docs/SETUP.md](docs/SETUP.md#memory)).
-- **What it costs.** It is the most expensive single thing the app does, because a run is many steps on the same model as the coach, and the nightly check is one such run every day. Ask the coach to give the analyst a cheaper model, or to turn the nightly check off, if you want. The Data page shows what the month has cost.
+- **What it costs.** It is the most expensive single thing the app does, because a run is many steps on a stronger model than the coach's, at twice its price per token, and the nightly check is one such run every day. Ask the coach to give the analyst a cheaper model, or to turn the nightly check off, if you want. The Data page shows what the month has cost.
 
 To use it, ask something that needs it: "has my pace at easy heart rate changed over the last two months?"
 
@@ -155,7 +155,7 @@ Open http://127.0.0.1:8000 and tell your coach about your next race.
 
 OpenStride is free. You pay for your own Claude API usage, and intervals.icu is free for your own data. Every turn's cost is recorded as the harness reports it; the Data page shows the month's total, and `budget.monthly_usd` in settings pauses the agent's own check-ins when it is reached.
 
-There are no measured per-action figures for this version yet. A turn now reads only what the question needs instead of the whole plan and history, and uses more round trips to do it, so the old numbers do not carry over. Models are settings: Claude Opus 5.5 for the coach and the analyst by default, a cheaper one for the analyst's bulk reading. You change them by asking.
+There are no measured per-action figures for this version yet. A turn now reads only what the question needs instead of the whole plan and history, and uses more round trips to do it, so the old numbers do not carry over. Models are settings: Claude Opus 5.6 for the coach and Claude Fable 5.2 for the analyst by default, a cheaper one for the analyst's bulk reading. You change them by asking.
 
 ---
 

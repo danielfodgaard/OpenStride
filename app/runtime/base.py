@@ -18,7 +18,7 @@ class TurnRequest:
     system_prompt: str
     policy: Policy
     session_id: str | None = None
-    model: str = "claude-opus-5-5"
+    model: str = "claude-opus-5-6"
     helper_model: str = "claude-sonnet-5-5"
     effort: str = "high"
     token: str = ""  # proves to the server which agent a CLI call comes from

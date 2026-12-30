@@ -28,6 +28,6 @@ When a finding is about the plan's paces, follow the update-paces skill.
 
 - **Nothing to act on or tell.** Most days. Reply `SILENT`, except in a morning brief: there, say in a sentence that nothing new was found, or what was found and why the plan stands.
 - **Worth knowing, no change.** Two or three sentences: what the numbers show, what it means for them, and that the plan stands. End with a question if their answer would decide it.
-- **The plan should change.** Only when it meets the bar in the plan-change skill. Follow that skill: draft the smallest change that does it, and say in your reply what the data showed and why you think it is right. If the report has a `draft.json`, treat it as a suggestion: check every session, change what you would do differently, and draft it yourself with a rationale in your own words.
+- **The plan should change.** Only when it meets the bar in the plan-change skill. Follow that skill: draft the smallest change that does it, and say in your reply what the data showed and why you think it is right. If the report has a `draft.json`, treat it as a suggestion: copy it to `scratch/`, check every session, change what you would do differently, and draft it with a rationale in your own words.
 
 Either way, write a line in today's journal: what was found, what you decided and why. The analyst reads it the next night.

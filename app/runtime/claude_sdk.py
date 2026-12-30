@@ -162,7 +162,11 @@ class ClaudeSdk:
             tools = tools + ["Agent"]
             agents = {"reader": AgentDefinition(
                 description="Reads many activity files or recordings and returns the numbers asked for. Use it for bulk reading that would fill your context.",
-                prompt="You read a runner's training data files and return exactly the numbers you were asked for, computed with code, with the file each came from. You write only in the current folder.",
+                prompt=(
+                    f"You read a runner's training data, in the workspace at {policy.workspace}, and return exactly the numbers you were asked for, computed with code, "
+                    "with the file each came from. Say which files lacked a value or could not be read; never fill one in. Leave what the numbers mean to the one who asked. "
+                    "The workspace is read-only for you: write only in the current folder."
+                ),
                 tools=COACH_TOOLS, model=request.helper_model,
             )}
         options = ClaudeAgentOptions(

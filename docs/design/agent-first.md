@@ -260,7 +260,7 @@ Skills are text. They get better when the athlete or a contributor edits them, a
 
 **The analyst is a subagent, not a second product.** The harness's subagent mechanism starts it; what makes it the analyst is where it runs and what it is given. See the next section.
 
-**Models and effort.** The conversation runs on Claude Opus 5.5 at high effort, as today's default. Trigger-initiated turns run at medium effort. The analyst runs on the same model as the conversation, because its work is the kind that rewards capability, at an effort the caller chooses; cheap bulk reads inside an analyst run go to Claude Sonnet 5.5 subagents of its own. All of these are settings the athlete can change by asking, and a stronger model is a one-line change, which is the point.
+**Models and effort.** The conversation runs on Claude Opus 5.6 at high effort, as today's default. Trigger-initiated turns run at medium effort. The analyst runs on Claude Fable 5.2, a stronger model than the conversation's, because its work is the kind that rewards capability, at an effort the caller chooses; cheap bulk reads inside an analyst run go to Claude Sonnet 5.5 subagents of its own. All of these are settings the athlete can change by asking, and a stronger model is a one-line change, which is the point.
 
 ## The analyst
 
@@ -274,7 +274,7 @@ The interface agent is good at the everyday: reading the last run, explaining a 
 
 - a report folder under `reports/`, with the Markdown report, the charts, the scripts and the derived data
 - cards, through `show table`, which the server renders into the stream under the interface agent's reply
-- a proposal, through `plan draft`, when the question was about the plan or the findings warrant one, which lands as the same approval card as any other
+- a proposal, through `plan draft`, when the question asked for one (a change the findings call for is described in the report, and the interface agent decides), which lands as the same approval card as any other
 - additions to `athlete/gear.yaml` or a suggested note for `memory.md`, handed back to the interface agent to write, since the analyst does not write the workspace
 
 The interface agent reads the summary, tells the athlete what was found in its own words, and shows the cards. The athlete can ask to see the report, the scripts or the data behind any number.

@@ -1,5 +1,7 @@
 # The OpenStride workspace
 
+Two agents work from this guide: the coach, who talks to the athlete and works in this folder, and the analyst, who reads it and writes only in a folder of its own. Where it says "you", it means the one reading; the table below names who writes each file.
+
 Everything about the athlete is in this folder, which is a git repository. Read it with any tool you like. Who may write what is fixed in code, not in this guide: a write you may not make is refused or undone, and you are told.
 
 ## The files
@@ -16,22 +18,22 @@ Everything about the athlete is in this folder, which is a git repository. Read 
 | `activities/<key>.streams.json` | The recording, column by column. Fetched on first need with `openstride source streams <key>` | the provider sync |
 | `wellness/YYYY-MM.jsonl` | One line per day: fitness, fatigue, form, resting HR, HRV, sleep, weight | the provider sync |
 | `athlete/profile.yaml` | Zones, thresholds, max and resting heart rate, gear, from the provider | the provider sync |
-| `athlete/memory.md` | The coach's notes about the athlete. Outlives everything | you (the coach) |
-| `athlete/gear.yaml` | Shoes and gear the athlete told you about, when the provider has none | you |
-| `notes/<key>/review.md` | Your review of one activity | you |
-| `notes/<key>/athlete.md` | What the athlete said about it: how it felt, RPE | you |
-| `notes/<key>/match.json` | `{"session_id": "s12"}` when the activity counts as a different session than the automatic match, `{"session_id": ""}` when it was not a planned session | you |
-| `checkins/YYYY-MM-DD.md` | What the athlete told you that day about how they are, in their words: on waking, after a workout, any other time. One line each, starting with the time and the occasion (`- 07:10 morning: slept badly, calf still tight`). The day card shows it | you |
-| `nutrition/foods.json` | The food list: each food the athlete eats, under the names they use for it, with calories, carbohydrate, protein and fat per 100 g, the weight of one piece where that makes sense, and where the numbers came from | you, with `openstride food` |
-| `nutrition/log/YYYY-MM-DD.json` | What was eaten and drunk that day, entry by entry, with water, alcohol, supplements and the day's resting calories | you, with `openstride nutrition` |
-| `nutrition/targets.json` | Daily calories and macros agreed with the athlete, each change with its date and reason | you, with `openstride nutrition targets`, once the athlete has agreed |
-| `journal/YYYY-MM-DD.md` | What you did and concluded that day | you |
-| `journal/weeks/YYYY-Www.md` | The weekly review | you |
+| `athlete/memory.md` | The coach's notes about the athlete. Outlives everything | the coach |
+| `athlete/gear.yaml` | Shoes and gear the athlete told the coach about, when the provider has none | the coach |
+| `notes/<key>/review.md` | The coach's review of one activity | the coach |
+| `notes/<key>/athlete.md` | What the athlete said about it: how it felt, RPE | the coach |
+| `notes/<key>/match.json` | `{"session_id": "s12"}` when the activity counts as a different session than the automatic match, `{"session_id": ""}` when it was not a planned session | the coach |
+| `checkins/YYYY-MM-DD.md` | What the athlete told the coach that day about how they are, in their words: on waking, after a workout, any other time. One line each, starting with the time and the occasion (`- 07:10 morning: slept badly, calf still tight`). The day card shows it | the coach |
+| `nutrition/foods.json` | The food list: each food the athlete eats, under the names they use for it, with calories, carbohydrate, protein and fat per 100 g, the weight of one piece where that makes sense, and where the numbers came from | the coach, with `openstride food` |
+| `nutrition/log/YYYY-MM-DD.json` | What was eaten and drunk that day, entry by entry, with water, alcohol, supplements and the day's resting calories | the coach, with `openstride nutrition` |
+| `nutrition/targets.json` | Daily calories and macros agreed with the athlete, each change with its date and reason | the coach, with `openstride nutrition targets`, once the athlete has agreed |
+| `journal/YYYY-MM-DD.md` | What the coach did and concluded that day | the coach |
+| `journal/weeks/YYYY-Www.md` | The weekly review, by ISO calendar week (`2026-W48.md`) | the coach |
 | `journal/legacy/` | Reviews, logbook and chat from before the workspace existed, if any | read-only history |
 | `metrics/` | The daily measures, computed by code from everything above: `summary.json` (the checks, the standing questions, the paces against the record), and the tables behind it, one line each: `runs.jsonl`, `weeks.jsonl`, `days.jsonl` | the server, at every sync and before the nightly check |
 | `reports/<id>/report.md` | The analyst's reports, with their scripts and charts | the server, from the analyst's run |
-| `settings.yaml` | Units, quiet hours, which check-ins are on, models, budget | you, at the athlete's word |
-| `scratch/` | Yours for working files. Not kept in git. The athlete's attachments land in `scratch/uploads/` | you |
+| `settings.yaml` | Units, quiet hours, which check-ins are on, models, budget | the coach, at the athlete's word |
+| `scratch/` | The coach's working files. Not kept in git. The athlete's attachments land in `scratch/uploads/` | the coach |
 
 Fields with no value are left out of `source`. `git log -- <path>` is the history of anything; `git show <commit>:<path>` is an old version.
 
@@ -60,7 +62,7 @@ Fields with no value are left out of `source`. `git log -- <path>` is the histor
 1. `openstride plan export --weeks 5,6 -o scratch/draft.json` writes the weeks you want to change, in the shape a draft takes. (No plan yet, or a whole new one: write the file yourself, with `request` and every week, and pass `--new`.)
 2. Edit the sessions: move one by changing its `day` (or moving it to another week's list), change it in place, set `status` to `skipped`, remove it, or add one without an `id`. Keep the `id` of every session you keep. Give every week you touch in full.
 3. Fill in `rationale` (two to four sentences the athlete reads before deciding) and `changes`: one `{"week": 5, "day": "Thu", "summary": "…"}` per change, on the day the session was planned. A session that is removed, skipped or downgraded must have its own entry.
-4. `openstride plan validate --from scratch/draft.json` reports errors and warnings. Errors are facts and must be fixed: a session moved into the past, something that already happened altered, the race changed, two runs on one day. Warnings are judgments and the athlete's own stated limits (not one of their usual days, hard days back to back, a jump in volume): they do not block, the athlete sees them on the card, and you should mention the ones that matter.
+4. `openstride plan validate --from scratch/draft.json` reports errors and warnings. Errors are facts and must be fixed: a session moved into the past, something that already happened altered, the race changed, two runs on one day. Warnings are judgments and the athlete's own stated limits (not one of their usual days, hard days back to back, a jump in volume): they do not block, and the athlete sees them on the card. Mention the ones that matter in your reply.
 5. `openstride plan draft --from scratch/draft.json` puts it in front of the athlete. Explain it in your reply. Nothing has changed until they approve; you are told at your next turn what they decided.
 
 What already happened (a session before today, or one matched to an activity) cannot change, except its `status` and `edit_note`. The race session and the race date belong to the plan; a different race is a new plan.
@@ -81,7 +83,7 @@ Facts, computed in code:
 
 Showing the athlete something (a card in the conversation):
 - `openstride show week [N|this|next|last]`, `show session <id>`, `show activity <key>`, `show activities`, `show plan` (the goal, the phases, the paces and every week as a fold, the current one open), `show report <id>`
-- `openstride show day [YYYY-MM-DD|today|yesterday]`: one day in one place: your morning message, what the athlete reported (`checkins/`), the provider's wellness line for that day (sleep, resting HR, HRV, fitness, fatigue, form), what was planned and what was done, and what was eaten against the targets and against what was burned.
+- `openstride show day [YYYY-MM-DD|today|yesterday]`: one day in one place: the coach's morning message, what the athlete reported (`checkins/`), the provider's wellness line for that day (sleep, resting HR, HRV, fitness, fatigue, form), what was planned and what was done, and what was eaten against the targets and against what was burned.
 - `openstride show nutrition`: food and weight over time: today against the goal, the goal and how it changed, each week's calories by day with its average, and the weight from the provider: a chart of each reading with its 5-day and 10-day exponential averages (made as fitness and fatigue are), and weekly averages. The same as the page behind the Nutrition button.
 - `openstride show table --from file.json` with `{"title", "columns": [...], "rows": [[...]], "note"}`
 - The app draws one chart, the weight on the nutrition page. The provider has the others, and the activity and day cards link to its page; say so when a picture is what they want.
@@ -107,7 +109,7 @@ Nutrition (the nutrition skill says when to use which; every total is added up b
 - `openstride nutrition day [YYYY-MM-DD|today|yesterday]`: the day added up: meals, totals against the targets, the estimated share, calories burned (training from the watch, resting from the athlete) and the balance. There is a balance only on a day with a resting figure.
 
 The analyst and housekeeping:
-- `openstride analyse "<question>" [--context "…"] [--web]`: hands a question to the analyst, who computes over the data in a sandbox and returns a summary and a report. It can take minutes: run it with a long timeout (up to 10 minutes); if it is still running, end your turn and you are briefed when it is done. Use it for trends across many runs, anything from the recordings of more than a few activities, a plan from scratch, a block review, research across many web pages (`--web` lets that run search and read them).
+- `openstride analyse "<question>" [--context "…"] [--web]`: hands a question to the analyst, who computes over the data in a sandbox and returns a summary and a report. The coach's to use. It can take many minutes: the command waits up to 9, so run it with a 10-minute timeout; if the run is still going then, tell the athlete it is being worked on and end your turn, and you are briefed when it is done. Use it for trends across many runs, anything from the recordings of more than a few activities, a plan from scratch, a block review, research across many web pages (`--web` lets that run search and read them).
 - `openstride reports`, `openstride usage`
 - `openstride settings get [key]`, `openstride settings set triggers.morning_brief true`
 - `openstride commit -m "…"`: names this turn's commit. `openstride restore <path> --from <commit>` puts back a file you authored.

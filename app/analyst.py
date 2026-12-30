@@ -151,7 +151,7 @@ def start(hub, question: str, web: bool = False, effort: str = "", context: str 
         if not _waiting.get(run["id"]) and hub.agent is not None:
             # Nobody was waiting any more: tell the coach, so the athlete hears what was found.
             where = f" The report is reports/{finished['report']}/report.md." if finished["report"] else ""
-            hub.agent.enqueue("brief", f"The analyst finished “{run['question']}”.{where}\n\nIts summary:\n{finished['summary'] or finished['error']}", "analyst_done")
+            hub.agent.enqueue("brief", f"The analyst finished “{run['question']}”.{where}\n\nIts summary:\n{finished['summary'] or finished['error']}\n\nTell the athlete what came of it, and pick up what you asked it for.", "analyst_done")
 
     _tasks[run["id"]] = asyncio.create_task(runner())
     return run

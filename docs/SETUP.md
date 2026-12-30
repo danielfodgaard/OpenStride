@@ -127,7 +127,7 @@ The server refuses to listen beyond localhost with no password, because it holds
 | `triggers.nightly_analysis`, `nightly_analysis_time` | on, 03:00 | The analyst goes over all the data for a reason to improve the plan and reports to the coach, who takes it up in the morning brief, or when quiet hours end if that is off. One analyst run a day, so the largest regular cost. It needs a plan, and the server running at some point in the three hours from that time |
 | `quiet_hours` | 21:30 to 07:00 | Everything but a new activity waits for morning |
 | `budget.monthly_usd` | 0 (no cap) | The agent's own check-ins pause when the month reaches it; it still answers you |
-| `models`, `effort` | Claude Opus 5.5 for the coach and the analyst | A stronger or cheaper model is one line |
+| `models`, `effort` | Claude Opus 5.6 for the coach, Claude Fable 5.2 for the analyst | A stronger or cheaper model is one line. Both need an Anthropic organization with 30-day data retention: under zero data retention their requests are refused |
 | `sync_minutes` | 15 | 0 turns the timer off |
 
 Times are the server's local time. A container runs on UTC until you set its time zone: a line like `TZ=Europe/Copenhagen` in `.env`, then recreate it.
