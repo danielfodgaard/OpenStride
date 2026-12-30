@@ -14,7 +14,8 @@ For a longer view, `openstride metrics` has the checks and the standing question
 ## Judge
 
 - Did the week do what its phase and focus intended? Count what was done against what was planned, and which sessions mattered most.
-- Missed sessions: the athlete's choice (skipped) is not a miss. A pattern of misses on the same day or of the same kind is worth raising; a single one is not.
+- Missed and skipped sessions: a skip is the athlete's choice and not a miss, and a single one of either is not worth raising. A pattern is: the same day or kind again, or two or more in two weeks. `openstride metrics weeks` counts both week by week. Ask what is behind it, and hold it against what they agreed to.
+- The goal: `goal_check` in `openstride paces`. When there is a `suggestion` or `benchmark_due` is true, the verdict rests on an old result, so say that it is uncertain and what would settle it.
 - Load against form: is fatigue where a week like this should leave it? Is anything in wellness drifting the wrong way for more than a day or two?
 - The week ahead: does it still fit, given how this one went and the volume they have handled without missed sessions?
 
@@ -24,4 +25,4 @@ For a longer view, `openstride metrics` has the checks and the standing question
 
 ## Say
 
-A short message: the week in one or two sentences with the numbers that matter, one thing done well, one thing to watch, and what the coming week asks. Show the week card (`openstride show week last`) if it helps. Propose a change only if the plan-change skill's bar is met; otherwise say the plan stands. End with at most one question.
+A short message: the week in one or two sentences with the numbers that matter, one thing done well, one thing to watch, where they stand on the goal, and what the coming week asks. The goal is one plain sentence every week: on track, behind or too easy, with the race time their fitness predicts today against the one they want. Behind or too easy for the second week running, say what you would do about it: train differently, or change the goal. Leave the goal out when there is no goal time. Show the week card (`openstride show week last`) if it helps. Propose a change only if the plan-change skill's bar is met; otherwise say the plan stands. End with at most one question.

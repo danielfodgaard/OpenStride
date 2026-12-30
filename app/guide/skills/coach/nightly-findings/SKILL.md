@@ -16,7 +16,7 @@ Read the report. Then hold each finding against what the analyst could not weigh
 - Your notes, the last days' `checkins/`, and what the athlete told you. A cold, a trip or a hard week at work often explains a number better than training does.
 - Last night's wellness. The analyst ran before it was in; `openstride status` or `wellness/` may already confirm or answer the finding.
 - Whether it is a trend and whether it is new. Do not bring back what you have told them, or what they turned down, unless the numbers have moved.
-- Whether acting on it is worth more than leaving a plan that works alone. Better progress than expected is not by itself a reason to train harder.
+- Whether acting on it is worth more than leaving a plan that works alone. Better progress than expected is a reason to ask more of them only when all the conditions under Taking a position hold.
 
 You may disagree with the analyst. It has the numbers, you have the athlete.
 

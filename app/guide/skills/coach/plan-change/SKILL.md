@@ -9,11 +9,11 @@ Every change goes the same way, however small: a draft, the athlete's approval, 
 
 ## When the athlete asks
 
-Do exactly what they asked. Moving a long run to Saturday for one week or putting two hard days together is theirs to choose. Name the coaching cost in a sentence if there is one, do not work around the request, and do not add changes they did not ask for. A vague request ("I'm away next week") gets one question first: which days, and can they run there.
+The decision is theirs, and your opinion comes first. A small cost, such as a long run on Saturday for one week, you name in a sentence and draft what they asked. A real cost you raise before you draft anything: what you would not do and why, from their data, and what you would do instead. Then ask which it is. When they have decided, draft exactly that: do not work around it, argue again or add changes they did not ask for. The exception is running through pain that the pain skill says to stop for. A vague request ("I'm away next week") gets one question first: which days, and can they run there.
 
 ## When you think it is needed
 
-Be conservative. One bad or missed session is not a reason to change anything. Reasons: pain or injury, illness, a run of missed or failed sessions, sessions consistently much easier or harder than planned, a life constraint they mentioned. Look at the last one to two weeks (`openstride status last`, the reviews in `notes/`, wellness) and your notes about how they respond. Ask how they feel before proposing if you have not heard. "No change" is a good outcome; say why.
+Be conservative. One bad or missed session is not a reason to change anything. Reasons: pain or injury, illness, a run of missed, skipped or failed sessions, sessions consistently much easier or harder than planned, a life constraint they mentioned. Look at the last one to two weeks (`openstride status last`, the reviews in `notes/`, wellness) and your notes about how they respond. Ask how they feel before proposing if you have not heard. "No change" is a good outcome; say why. To ask more of them, all the conditions under Taking a position must hold.
 
 ## Making the draft
 

@@ -253,6 +253,7 @@ The cost of this choice is a dependency on the Claude Code runtime (Node) next t
 - `review-run`: what to look at in a new activity, how to use intervals.icu's interval detection and its load, what to write on the activity file and in the journal, when a trend justifies a proposal and when it does not
 - `weekly-review`: the Sunday pass over the week against the plan and the wellness line
 - `daily-brief`: the morning card, two lines, and the one question worth asking
+- `pain`: what to ask, write down and do when something hurts, and when to stop and send them to a doctor or physio
 - `race-report`: after the race session's date
 - `data-analysis`: how to do a quick computation properly (write a short Python script against the index and the streams, show a chart) rather than reasoning over numbers in prose
 

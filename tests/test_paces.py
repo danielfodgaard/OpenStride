@@ -1,6 +1,6 @@
 """Paces that follow the record: what counts as a newer result, and the draft that moves the plan to it."""
 import json
-from datetime import date
+from datetime import date, timedelta
 
 import pytest
 
@@ -47,6 +47,22 @@ def test_nothing_new_leaves_the_paces_alone(demo_ws):
     assert review["paces"]["current_vdot"] == 46.5 and review["suggestion"] is None and not review["benchmark_due"]
     assert review["from"] == {"distance_km": 10.0, "time": "44:00", "date": None, "age_days": None}
     assert all(e["kind"] == "training" for e in review["evidence"])
+
+
+@pytest.mark.parametrize("goal, days, state", [(48.0, 56, "on_track"), (49.0, 56, "behind"), (48.0, 14, "behind"), (46.0, 56, "on_track"), (45.5, 56, "too_easy")])
+def test_the_goal_is_held_against_what_can_be_gained_before_the_race(demo_ws, goal, days, state):
+    doc = plan.load()  # VDOT 46.5 today, and 2 points to gain in 8 weeks
+    doc.paces.goal_vdot = goal
+    found = paces.goal_check(doc, doc.request.race_date - timedelta(days=days))
+    assert found["state"] == state and found["gap_vdot"] == round(goal - 46.5, 1)
+
+
+def test_there_is_no_verdict_without_a_goal_time_or_a_race_ahead(demo_ws):
+    doc = plan.load()
+    assert paces.review()["goal_check"]["goal_time"] == doc.request.goal_time
+    assert paces.goal_check(doc, doc.request.race_date) is None
+    doc.paces.goal_vdot = None
+    assert paces.goal_check(doc, date(2026, 11, 25)) is None
 
 
 def test_a_faster_test_is_suggested_with_the_paces_it_gives(demo_ws):

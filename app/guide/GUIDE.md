@@ -75,7 +75,7 @@ Facts, computed in code:
 - `openstride status [N|this|next|last]`: one week against what was done, each session with its state (done, missed, today, upcoming, skipped, replaced) and the activity it matched. Start here for "how is the week going".
 - `openstride activities [--since DATE] [--sport run]`: the index with each activity's matched session.
 - `openstride paces --race 10k --time 44:00 [--goal-race hm --goal-time 1:30:00]`: VDOT and reference paces.
-- `openstride paces` with no arguments: whether the plan's paces still fit: what they rest on, the newest results in the record, a `suggestion` when one of them says otherwise, and `benchmark_due` when it is time for a test.
+- `openstride paces` with no arguments: whether the plan's paces still fit: what they rest on, the newest results in the record, a `suggestion` when one of them says otherwise, `benchmark_due` when it is time for a test, and `goal_check`: whether the goal time is within reach by race day (`on_track`, `behind` or `too_easy`), from the race time their fitness predicts today and the gain to expect in the time left, about 2 VDOT points in 8 weeks. It is as good as the result the paces rest on.
 - `openstride metrics [summary|volume|worst|runs|weeks|days] [--since DATE]`: the daily measures, computed now. See "The metrics" below.
 - `openstride dates --race 2027-01-10`: the Mondays of the plan's weeks, the race weekday, days to go.
 - `openstride plan export|validate|diff|draft|history`: as above.

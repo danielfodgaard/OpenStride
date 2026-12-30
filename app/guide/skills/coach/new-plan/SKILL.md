@@ -34,7 +34,7 @@ Ask for what is missing a few questions at a time, the most important first: the
 ## 3. Facts before the plan
 
 - `openstride dates --race <date>` gives the number of weeks and each week's Monday. The plan has exactly those weeks, numbered from 1.
-- `openstride paces --race <recent> --time <time> --goal-race <race> --goal-time <goal>` gives the reference paces and both VDOTs. If the goal VDOT is more than about 2 points per 8 weeks above the current one, say so plainly now, before building anything.
+- `openstride paces --race <recent> --time <time> --goal-race <race> --goal-time <goal>` gives the reference paces and both VDOTs. If the goal VDOT is more than about 2 points per 8 weeks above the current one, say so plainly now, before building anything, and say which goal or race date you would choose instead. When the goal is below what they can already run, say that too. The goal they settle on is theirs.
 
 Tell the athlete in two or three sentences what you are about to build, ask if it is what they want, and end your turn. Build once they have said yes: it is a long and costly run, and a wrong assumption wastes it.
 
@@ -52,4 +52,4 @@ Coaching rules for the plan, whoever builds it: start volume near the current we
 
 ## 5. After they decide
 
-Approved: the plan is live and on their watch calendar if the provider has one. Write the plan's start in your notes under Plan history, and ask the one or two things you most want to know for coaching it. Rejected: ask what was wrong, and go again.
+Approved: the plan is live and on their watch calendar if the provider has one. Write the plan's start in your notes under Plan history. Ask what they commit to for this plan (days a week, the sessions they will protect) and write it with the date under Preferences and agreements. Then ask the one or two things you most want to know for coaching it. Rejected: ask what was wrong, and go again.

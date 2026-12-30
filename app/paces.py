@@ -18,6 +18,8 @@ HILLY_M_PER_KM = 12
 RESULT_STEP, TRAINING_STEP = 0.5, 1.0  # VDOT points that count as a difference: for a race or test, for a stretch of a training run
 BIG_STEP = 4.0  # more than this is more likely a wrong distance than a change in fitness
 STALE_DAYS = 42
+GAIN_PER_WEEK = 0.25  # VDOT points a runner can expect to gain: about 2 in 8 weeks
+GOAL_TOO_EASY = 1.0  # VDOT points beyond the goal before it is called too easy
 NAMED = ("easy", "marathon", "threshold", "interval", "repetition")
 TEST_NAME = re.compile(r"\b(race(?!\s*pace)|parkrun|time[\s-]?trial|tt|benchmark|test)\b", re.I)
 PACE_TEXT = re.compile(r"(\d{1,2}:\d\d)(\s*-\s*(\d{1,2}:\d\d))?")
@@ -144,12 +146,22 @@ def review(today: date | None = None) -> dict:
     return {
         "paces": doc.paces.model_dump(),
         "from": {"distance_km": request.recent_race_distance_km, "time": request.recent_race_time, "date": since.isoformat() if known else None, "age_days": age if known else None},
-        "goal_time": request.goal_time, "predicted_race_time": predicted(doc, current),
+        "goal_time": request.goal_time, "predicted_race_time": predicted(doc, current), "goal_check": goal_check(doc, today),
         "evidence": sorted(found, key=lambda e: (e["kind"] != "result", -e["vdot"]))[:5],
         "suggestion": chosen,
         # A test close to the race costs more than it tells.
         "benchmark_due": ahead and chosen is None and age >= STALE_DAYS and to_race > 14 and not any(e["kind"] == "result" and e["date"] > (today - timedelta(days=STALE_DAYS)).isoformat() for e in found),
     }
+
+
+def goal_check(doc: PlanDoc, today: date) -> dict | None:
+    """Whether the goal time is within reach by race day, from the fitness the paces rest on. None without a goal time or a race ahead."""
+    current, goal, days = doc.paces.current_vdot, doc.paces.goal_vdot, (doc.request.race_date - today).days
+    if goal is None or days <= 0:
+        return None
+    gap, reach = round(goal - current, 1), round(days / 7 * GAIN_PER_WEEK, 1)
+    state = "too_easy" if gap <= -GOAL_TOO_EASY else "on_track" if gap <= reach else "behind"
+    return {"state": state, "goal_time": doc.request.goal_time, "predicted_now": predicted(doc, current), "gap_vdot": gap, "expected_gain_vdot": reach, "days_to_race": days}
 
 
 def predicted(doc: PlanDoc, at_vdot: float) -> str:

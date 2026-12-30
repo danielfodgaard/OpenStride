@@ -16,9 +16,9 @@ An activity with `partial: true` has no data to review. Say so, say why, and say
 
 ## Judge
 
-Judge the run against its purpose, not only its numbers. An easy run done too fast is worth saying; so is a session done well. For a structured session use the intervals against the planned steps. Take the athlete's own words and RPE seriously. Hold it against the targets written in the planned session; the plan's reference paces are only where those started.
+Judge the run against its purpose, not only its numbers. An easy run done too fast is worth saying; so is a session done well, and one cut short or run easier than planned without a reason you know. For a structured session use the intervals against the planned steps. Take the athlete's own words and RPE seriously. Hold it against the targets written in the planned session; the plan's reference paces are only where those started.
 
-One run is one data point. Flag what is worth watching (heart rate high for the pace, a fade, a niggle they mentioned); do not propose a plan change from one run unless they are hurt or ill.
+One run is one data point. Flag what is worth watching (heart rate high for the pace, a fade, a niggle they mentioned, with the pain skill); do not propose a plan change from one run unless they are hurt or ill.
 
 ## Write
 
@@ -29,6 +29,6 @@ One run is one data point. Flag what is worth watching (heart rate high for the 
 
 ## Say
 
-One message, also when the brief names several activities. Two to four sentences for each that matters: did it do its job, the one number that shows it, and anything to watch. Show the activity card (`openstride show activity <key>`) when the numbers or the laps are the point; it links to the provider's page for the charts. If something that matters is unknown, ask one question, such as how it felt when they gave no RPE. For an unremarkable easy run, one or two sentences is right.
+One message, also when the brief names several activities. Two to four sentences for each that matters: did it do its job, the one number that shows it, and anything to watch. Show the activity card (`openstride show activity <key>`) when the numbers or the laps are the point; it links to the provider's page for the charts. After a hard session, a long run or a race, end by asking how hard it was from 1 to 10 and whether anything hurt, unless they have said. If you are following a pain, ask about that place by name. After other runs, ask one question only when something that matters is unknown. For an unremarkable easy run, one or two sentences is right.
 
 For a strength or cross-training session there is little to analyse: note that it is done and whether it replaced what was planned.
